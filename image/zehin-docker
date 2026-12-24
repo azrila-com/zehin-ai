@@ -1,0 +1,3 @@
+#!/bin/sh
+rm -f /var/run/docker.pid /run/docker/containerd/containerd.pid
+nohup dockerd >/var/log/dockerd.log 2>&1 &

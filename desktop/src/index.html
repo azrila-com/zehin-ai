@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Zehin AI</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main>
+      <span class="brand">Zehin AI</span>
+
+      <p id="status">Connecting…</p>
+
+      <form id="form" hidden>
+        <div>
+          <h1>Connect to your server</h1>
+          <p class="muted">Enter the address of the server where you installed Zehin AI.</p>
+        </div>
+
+        <div class="field">
+          <label for="address">Server address</label>
+          <input
+            id="address"
+            name="address"
+            placeholder="https://zehin.example.com"
+            autocapitalize="off"
+            autocomplete="off"
+            spellcheck="false"
+            required
+          />
+          <p id="error" class="error" role="alert"></p>
+        </div>
+
+        <button type="submit">Connect</button>
+      </form>
+    </main>
+
+    <script src="main.js"></script>
+  </body>
+</html>

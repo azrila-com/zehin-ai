@@ -1,0 +1,74 @@
+name: zehin
+
+services:
+  caddy:
+    image: caddy:2.11
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${ZEHIN_DOMAIN:?Set ZEHIN_DOMAIN in .env} --to server:8080
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - server
+
+  server:
+    image: ghcr.io/azrila-com/zehin-ai:${ZEHIN_VERSION:-latest}
+    restart: unless-stopped
+    environment:
+      ZEHIN_URL: https://${ZEHIN_DOMAIN}
+      ZEHIN_DATABASE_URL: postgres://zehin:${POSTGRES_PASSWORD}@postgres:5432/zehin
+      ZEHIN_DATA: /opt/zehin/data
+      ZEHIN_RUN_IMAGE: ghcr.io/azrila-com/zehin-ai:${ZEHIN_VERSION:-latest}
+      ZEHIN_ENV_IMAGE: ghcr.io/azrila-com/zehin-ai-environment:${ZEHIN_VERSION:-latest}
+      ZEHIN_GATEWAY_URL: http://server:8081
+      ZEHIN_NETWORK: zehin-runs
+      ZEHIN_CLOSED_NETWORK: zehin-closed
+    volumes:
+      - /opt/zehin/data:/opt/zehin/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - default
+      - runs
+      - closed
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  environment:
+    image: ghcr.io/azrila-com/zehin-ai-environment:${ZEHIN_VERSION:-latest}
+    profiles:
+      - images
+
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    shm_size: 128mb
+    environment:
+      POSTGRES_USER: zehin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: zehin
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+networks:
+  runs:
+    name: zehin-runs
+  closed:
+    name: zehin-closed
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.gateway_mode_ipv4: isolated
+
+volumes:
+  caddy_data:
+  caddy_config:
+  postgres:

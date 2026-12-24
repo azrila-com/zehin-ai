@@ -1,0 +1,25 @@
+{
+  "name": "zehin-ai",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "^26.0.0",
+      "onFail": "download"
+    }
+  },
+  "scripts": {
+    "dev": "pnpm run \"/^dev:.*/\"",
+    "dev:server": "set -a && . ./dev.env && ZEHIN_DATA=$PWD/.data DOCKER_HOST=${DOCKER_HOST:-$(docker context inspect --format '{{.Endpoints.docker.Host}}')} go run ./server",
+    "dev:web": "pnpm --filter @zehin/web dev",
+    "setup-link": "set -a && . ./dev.env && ZEHIN_DATA=$PWD/.data go run ./server setup-link",
+    "gen": "go generate ./server/... && pnpm --filter @zehin/web gen",
+    "build": "pnpm --filter @zehin/web build && go build -o bin/zehin ./server",
+    "check": "biome check && pnpm -r typecheck && go vet ./server/... ./connectors/... ./web/..."
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12"
+  }
+}

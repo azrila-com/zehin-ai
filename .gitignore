@@ -1,0 +1,11 @@
+node_modules
+dist
+target
+bin
+*.local
+.data
+.DS_Store
+
+!web/dist/
+web/dist/*
+!web/dist/.gitkeep

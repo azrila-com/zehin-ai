@@ -1,0 +1,147 @@
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@zehin/ui/collapsible"
+import { ChevronRight } from "lucide-react"
+import { useState } from "react"
+import { type Note, providers, type Step, stepOf, type Thread } from "../api"
+import { useWritten } from "../events"
+import { statusDot, statusLabel } from "../status"
+import { formatTime } from "../time"
+import { Markdown } from "./markdown"
+
+const line = "flex min-w-0 items-center gap-1.5 text-muted text-xs"
+
+const saved: Record<Note["kind"], string> = {
+  goal: "Saved the project goal",
+  instruction: "Saved a project instruction",
+  memory: "Saved to project memory",
+  status: "",
+}
+
+export function StepLine({ project, step, always }: { project: string; step: Step; always?: boolean }) {
+  const [open, setOpen] = useState(false)
+
+  if (step.state === "running") return <Running step={step} />
+  if (step.state === "limited") return <Limited step={step} />
+  if (step.state === "done" && !step.summary && !always) return null
+
+  return (
+    <li>
+      <Collapsible open={open} onOpenChange={setOpen}>
+        <CollapsibleTrigger className={`${line} group/step max-w-full`}>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-3.5 shrink-0 transition-transform group-data-open/step:rotate-90"
+          />
+          <span className={`truncate ${step.state === "failed" ? "text-danger" : ""}`}>{describe(step)}</span>
+        </CollapsibleTrigger>
+        <CollapsiblePanel className="pt-2 pl-5">
+          {open && <Details project={project} step={step.id} />}
+        </CollapsiblePanel>
+      </Collapsible>
+    </li>
+  )
+}
+
+function describe(step: Step) {
+  const done = step.summary || "Answered"
+
+  if (step.state === "stopped") return `Stopped. ${step.summary}`
+  if (step.state === "failed") return `Failed. ${step.error ?? ""}`
+
+  return done
+}
+
+function Running({ step }: { step: Step }) {
+  const text = useWritten(step.id, step.output)
+
+  return (
+    <li className="flex min-w-0 flex-col gap-2">
+      {text && <Markdown text={text} />}
+      <p className={line} aria-live="polite">
+        <span aria-hidden="true" className="size-1.5 shrink-0 animate-pulse rounded-full bg-ink" />
+        Working with {step.combination}
+      </p>
+    </li>
+  )
+}
+
+function Limited({ step }: { step: Step }) {
+  const { data } = useSuspenseQuery(providers)
+  const provider = data.find((candidate) => candidate.name === step.provider)
+
+  return (
+    <li className={`${line} text-accent`}>
+      {provider?.label} reached its usage limit.
+      {provider?.limitedUntil && ` Work continues at ${formatTime(provider.limitedUntil)}.`}
+    </li>
+  )
+}
+
+function Details({ project, step }: { project: string; step: string }) {
+  const { data } = useQuery(stepOf(project, step))
+
+  if (!data) return <p className="text-muted text-xs">Loading…</p>
+
+  return (
+    <div className="flex flex-col gap-3 border-line border-l pl-3 text-xs">
+      <p className="text-muted">
+        {data.combination} · {formatTime(data.startedAt)}
+      </p>
+
+      {data.calls.map((call) => (
+        <section key={call.id} className="flex flex-col gap-1">
+          <h4 className="font-medium">{call.name.replaceAll("_", " ")}</h4>
+          <pre className="max-h-40 overflow-auto rounded border border-line bg-surface p-2">
+            {JSON.stringify(call.input, null, 2)}
+          </pre>
+          {call.output && (
+            <pre className="max-h-60 overflow-auto whitespace-pre-wrap rounded border border-line bg-surface p-2">
+              {call.output}
+            </pre>
+          )}
+        </section>
+      ))}
+
+      {data.error && <p className="text-danger">{data.error}</p>}
+      {data.output && data.calls.length === 0 && <p className="text-muted">The step used no tool.</p>}
+    </div>
+  )
+}
+
+export function ThreadLine({ project, thread }: { project: string; thread: Thread }) {
+  return (
+    <li>
+      <Link
+        to="/projects/$project"
+        params={{ project }}
+        search={{ thread: thread.id }}
+        className="flex max-w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 outline-ink hover:bg-hover focus-visible:outline-2"
+      >
+        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${statusDot[thread.status]}`} />
+        <span className="truncate font-medium">{thread.name}</span>
+        <span className="ml-auto shrink-0 text-muted text-xs">{statusLabel[thread.status]}</span>
+      </Link>
+    </li>
+  )
+}
+
+export function NoteLine({ project, note }: { project: string; note: Note }) {
+  if (note.kind === "status") return <li className={line}>{note.body}</li>
+
+  return (
+    <li className={line}>
+      <span className="truncate">
+        {saved[note.kind]}: {note.body}
+      </span>
+      <Link
+        to="/projects/$project"
+        params={{ project }}
+        search={{ tab: "context" }}
+        className="shrink-0 underline underline-offset-2 hover:text-ink"
+      >
+        Edit
+      </Link>
+    </li>
+  )
+}

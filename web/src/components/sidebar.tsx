@@ -1,0 +1,106 @@
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link, useNavigate } from "@tanstack/react-router"
+import { Button } from "@zehin/ui/button"
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@zehin/ui/dialog"
+import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@zehin/ui/menu"
+import { Tooltip } from "@zehin/ui/tooltip"
+import { Inbox, Plus } from "lucide-react"
+import { useState } from "react"
+import { inbox, type Project, projects } from "../api"
+import { useSignOut } from "../session"
+import { ProjectForm } from "./project-form"
+
+const item =
+  "flex items-center gap-2 rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
+
+export function Sidebar({ className }: { className: string }) {
+  const { data } = useSuspenseQuery(projects)
+  const { data: waiting } = useSuspenseQuery(inbox)
+  const asked = new Set(waiting.map((request) => request.project))
+
+  const active = data.filter((project) => !project.archived)
+  const archived = data.filter((project) => project.archived)
+
+  return (
+    <aside className={`shrink-0 flex-col gap-1 border-line p-2 md:w-60 md:border-r ${className}`}>
+      <Link to="/" className="px-2 py-1 font-semibold">
+        Zehin AI
+      </Link>
+
+      <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto">
+        <Link to="/inbox" className={item}>
+          <Inbox aria-hidden="true" className="size-4" />
+          <span className="flex-1">Inbox</span>
+          {waiting.length > 0 && <span className="text-accent text-xs tabular-nums">{waiting.length}</span>}
+        </Link>
+
+        <div className="flex items-center justify-between pt-3 pl-2 text-muted text-xs">
+          <span>Projects</span>
+          <NewProject />
+        </div>
+        {active.map((project) => (
+          <ProjectLink key={project.id} project={project} asked={asked.has(project.id)} />
+        ))}
+
+        {archived.length > 0 && <p className="px-2 pt-3 pb-1 text-muted text-xs">Archived</p>}
+        {archived.map((project) => (
+          <ProjectLink key={project.id} project={project} asked={false} />
+        ))}
+      </nav>
+
+      <ProfileMenu />
+    </aside>
+  )
+}
+
+function ProjectLink({ project, asked }: { project: Project; asked: boolean }) {
+  return (
+    <Link to="/projects/$project" params={{ project: project.id }} className={item}>
+      <span className="min-w-0 flex-1 truncate">{project.name}</span>
+      {asked && <span role="img" aria-label="A request waits" className="size-1.5 shrink-0 rounded-full bg-accent" />}
+    </Link>
+  )
+}
+
+function NewProject() {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <Tooltip text="New project">
+        <DialogTrigger render={<Button variant="ghost" size="icon" aria-label="New project" />}>
+          <Plus aria-hidden="true" />
+        </DialogTrigger>
+      </Tooltip>
+      <DialogContent>
+        <DialogTitle>New project</DialogTitle>
+        {open && (
+          <ProjectForm
+            onCreated={(project) => {
+              setOpen(false)
+              navigate({ to: "/projects/$project", params: { project: project.id } })
+            }}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ProfileMenu() {
+  const signOut = useSignOut()
+
+  return (
+    <Menu>
+      <MenuTrigger render={<Button variant="ghost" size="sm" className="min-w-0 justify-start" />}>
+        <span className="truncate">{location.host}</span>
+      </MenuTrigger>
+      <MenuContent side="top" align="start">
+        <MenuItem render={<Link to="/settings/providers" />}>Settings</MenuItem>
+        <MenuSeparator />
+        <MenuItem onSelect={() => signOut.mutateAsync({})}>Sign out</MenuItem>
+      </MenuContent>
+    </Menu>
+  )
+}

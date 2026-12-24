@@ -1,0 +1,109 @@
+import { useSuspenseQuery } from "@tanstack/react-query"
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
+import { Button } from "@zehin/ui/button"
+import { SegmentedControl } from "@zehin/ui/segmented-control"
+import { Tooltip } from "@zehin/ui/tooltip"
+import { PanelRight, Settings } from "lucide-react"
+import { useState } from "react"
+import { chat, projectOf } from "../../../../api"
+import { Chat } from "../../../../components/chat"
+import { SidePane, type Tab } from "../../../../components/side-pane"
+
+type View = Tab | "chat"
+type Search = { tab?: Tab; thread?: string; wide?: boolean }
+
+const tabs: Tab[] = ["threads", "tasks", "context"]
+
+const views: { value: View; label: string }[] = [
+  { value: "chat", label: "Chat" },
+  { value: "threads", label: "Threads" },
+  { value: "tasks", label: "Tasks" },
+  { value: "context", label: "Context" },
+]
+
+export const Route = createFileRoute("/_app/projects/$project/")({
+  validateSearch: (search: Record<string, unknown>): Search => ({
+    tab: tabs.find((tab) => tab === search.tab),
+    thread: typeof search.thread === "string" ? search.thread : undefined,
+    wide: search.wide === true || undefined,
+  }),
+  loader: ({ context, params }) => context.queryClient.query({ ...chat(params.project), staleTime: "static" }),
+  component: ProjectScreen,
+})
+
+function ProjectScreen() {
+  const { project } = Route.useParams()
+  const { tab, thread, wide } = Route.useSearch()
+  const navigate = useNavigate()
+  const { data } = useSuspenseQuery(projectOf(project))
+  const { data: conversation } = useSuspenseQuery(chat(project))
+  const [closed, setClosed] = useState(false)
+
+  const beside = Boolean(tab || thread)
+  const waits = conversation.threads.some((candidate) => candidate.status === "waiting-on-you")
+  const full = Boolean(thread && wide)
+
+  return (
+    <div className="flex h-full min-w-0 flex-col">
+      <header className="flex h-11 shrink-0 items-center gap-1 border-line border-b px-4">
+        <h1 className="min-w-0 flex-1 truncate font-semibold">{data.name}</h1>
+
+        <Tooltip text="Project settings">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Project settings"
+            render={<Link to="/projects/$project/settings" params={{ project }} />}
+          >
+            <Settings aria-hidden="true" />
+          </Button>
+        </Tooltip>
+        <Tooltip text={closed ? "Open the side pane" : "Close the side pane"}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Side pane"
+            aria-pressed={!closed}
+            className="relative max-md:hidden"
+            onClick={() => setClosed(!closed)}
+          >
+            <PanelRight aria-hidden="true" />
+            {waits && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-accent" />}
+          </Button>
+        </Tooltip>
+      </header>
+
+      {!thread && (
+        <SegmentedControl
+          aria-label="Part of the project"
+          className="m-2 md:hidden"
+          items={views}
+          value={tab ?? "chat"}
+          onValueChange={(view) =>
+            navigate({
+              to: "/projects/$project",
+              params: { project },
+              search: { tab: view === "chat" ? undefined : view },
+            })
+          }
+        />
+      )}
+
+      <div className="flex min-h-0 flex-1">
+        <section className={`min-w-0 flex-1 flex-col ${beside ? "hidden" : "flex"} ${full ? "md:hidden" : "md:flex"}`}>
+          <Chat project={project} />
+        </section>
+
+        {(!closed || thread) && (
+          <SidePane
+            project={project}
+            tab={tab ?? "threads"}
+            thread={thread}
+            wide={full}
+            className={`h-full min-h-0 w-full shrink-0 flex-col border-line md:w-96 md:border-l ${beside ? "flex" : "hidden md:flex"}`}
+          />
+        )}
+      </div>
+    </div>
+  )
+}
