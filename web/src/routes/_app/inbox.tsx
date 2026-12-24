@@ -1,7 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { useEffect } from "react"
 import { inbox, projects } from "../../api"
-import { RequestCard } from "../../components/request-card"
+import { RequestCard, step } from "../../components/request-card"
 
 export const Route = createFileRoute("/_app/inbox")({
   component: InboxScreen,
@@ -11,6 +12,10 @@ function InboxScreen() {
   const { data } = useSuspenseQuery(inbox)
   const { data: all } = useSuspenseQuery(projects)
   const asking = all.filter((project) => data.some((request) => request.project === project.id))
+
+  useEffect(() => {
+    if (matchMedia("(pointer: fine)").matches) step(1, null)
+  }, [])
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 p-4 md:p-6">

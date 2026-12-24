@@ -1,6 +1,19 @@
-import { createFileRoute, Link, Outlet, redirect, useMatchRoute } from "@tanstack/react-router"
+import {
+  createFileRoute,
+  Link,
+  Outlet,
+  redirect,
+  useMatchRoute,
+  useNavigate,
+  useParams,
+  useSearch,
+} from "@tanstack/react-router"
+import { useShortcut } from "@zehin/ui/shortcuts"
 import { Inbox, LayoutList } from "lucide-react"
+import { useRef } from "react"
 import { inbox, isSignedOut, projects, session } from "../api"
+import { Palette } from "../components/palette"
+import { useRequestKeys } from "../components/request-card"
 import { Sidebar } from "../components/sidebar"
 import { useEvents } from "../events"
 
@@ -25,8 +38,26 @@ export const Route = createFileRoute("/_app")({
 
 function App() {
   useEvents()
+  useRequestKeys()
 
+  const navigate = useNavigate()
+  const { project } = useParams({ strict: false })
+  const { thread } = useSearch({ strict: false })
   const listed = useMatchRoute()({ to: "/projects" })
+  const prefix = useRef(0)
+
+  useShortcut("g", () => {
+    prefix.current = Date.now()
+  })
+  useShortcut("i", () => navigate({ to: "/inbox" }), { when: () => Date.now() - prefix.current < 1500 })
+  useShortcut("escape", leave, { allowInInput: true })
+
+  function leave() {
+    const focused = document.activeElement
+
+    if (focused instanceof HTMLElement && focused.matches("input, textarea, [data-request]")) return focused.blur()
+    if (project && thread) navigate({ to: "/projects/$project", params: { project }, search: { tab: "threads" } })
+  }
 
   return (
     <div className="flex h-full flex-col md:flex-row">
@@ -46,6 +77,8 @@ function App() {
           Projects
         </Link>
       </nav>
+
+      <Palette />
     </div>
   )
 }

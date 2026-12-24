@@ -3,6 +3,15 @@ import type { ReactNode } from "react"
 export const sectionLink =
   "rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
 
+export const settings = [
+  { to: "/settings/providers", label: "Providers" },
+  { to: "/settings/combinations", label: "Model combinations" },
+  { to: "/settings/connectors", label: "Connectors" },
+  { to: "/settings/profile", label: "Profile" },
+  { to: "/settings/devices", label: "Devices" },
+  { to: "/settings/updates", label: "Updates" },
+] as const
+
 export function SettingsLayout({ title, nav, children }: { title: string; nav: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 p-6 md:flex-row md:gap-10">

@@ -6,6 +6,7 @@ import { Tooltip } from "@zehin/ui/tooltip"
 import { PanelRight, Settings } from "lucide-react"
 import { useState } from "react"
 import { chat, projectOf } from "../../../../api"
+import { useCommand } from "../../../../commands"
 import { Chat } from "../../../../components/chat"
 import { SidePane, type Tab } from "../../../../components/side-pane"
 
@@ -42,6 +43,10 @@ function ProjectScreen() {
   const beside = Boolean(tab || thread)
   const waits = conversation.threads.some((candidate) => candidate.status === "waiting-on-you")
   const full = Boolean(thread && wide)
+  const pane = closed ? "Open the side pane" : "Close the side pane"
+  const toggle = () => setClosed(!closed)
+
+  useCommand(pane, toggle, "mod+i")
 
   return (
     <div className="flex h-full min-w-0 flex-col">
@@ -58,14 +63,14 @@ function ProjectScreen() {
             <Settings aria-hidden="true" />
           </Button>
         </Tooltip>
-        <Tooltip text={closed ? "Open the side pane" : "Close the side pane"}>
+        <Tooltip text={pane} shortcut="mod+i">
           <Button
             variant="ghost"
             size="icon"
             aria-label="Side pane"
             aria-pressed={!closed}
             className="relative max-md:hidden"
-            onClick={() => setClosed(!closed)}
+            onClick={toggle}
           >
             <PanelRight aria-hidden="true" />
             {waits && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-accent" />}

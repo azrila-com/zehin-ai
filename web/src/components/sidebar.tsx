@@ -3,13 +3,16 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@zehin/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@zehin/ui/menu"
+import { Kbd } from "@zehin/ui/shortcuts"
 import { Tooltip } from "@zehin/ui/tooltip"
 import { Inbox, Plus } from "lucide-react"
 import { useState } from "react"
 import { inbox, type Project, projects, version } from "../api"
+import { useCommand } from "../commands"
 import { useSignOut } from "../session"
 import { updateFor } from "../updates"
 import { ProjectForm } from "./project-form"
+import { Shortcuts } from "./shortcuts"
 
 const item =
   "flex items-center gap-2 rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
@@ -67,6 +70,8 @@ function NewProject() {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
 
+  useCommand("New project", () => setOpen(true))
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Tooltip text="New project">
@@ -92,23 +97,40 @@ function NewProject() {
 function ProfileMenu() {
   const signOut = useSignOut()
   const update = updateFor(useQuery(version).data)
+  const [help, setHelp] = useState(false)
+
+  const showHelp = () => setHelp(true)
+  const leave = () => signOut.mutateAsync({})
+
+  useCommand("Keyboard shortcuts", showHelp, "?")
+  useCommand("Sign out", leave)
 
   return (
-    <Menu>
-      <MenuTrigger render={<Button variant="ghost" size="sm" className="min-w-0 justify-start" />}>
-        <span className="min-w-0 flex-1 truncate text-left">{location.host}</span>
-        {update && <Dot label="An update is available" />}
-      </MenuTrigger>
-      <MenuContent side="top" align="start">
-        {update && <MenuItem render={<Link to="/settings/updates" />}>Version {update.version} is available</MenuItem>}
-        <MenuItem render={<Link to="/settings/providers" />}>Settings</MenuItem>
-        <MenuSeparator />
-        <MenuItem onSelect={() => signOut.mutateAsync({})}>Sign out</MenuItem>
-      </MenuContent>
-    </Menu>
+    <>
+      <Menu>
+        <MenuTrigger render={<Button variant="ghost" size="sm" className="min-w-0 justify-start" />}>
+          <span className="min-w-0 flex-1 truncate text-left">{location.host}</span>
+          {update && <Dot label="An update is available" />}
+        </MenuTrigger>
+        <MenuContent side="top" align="start">
+          {update && (
+            <MenuItem render={<Link to="/settings/updates" />}>Version {update.version} is available</MenuItem>
+          )}
+          <MenuItem render={<Link to="/settings/providers" />}>Settings</MenuItem>
+          <MenuItem onSelect={showHelp}>
+            <span className="flex-1">Keyboard shortcuts</span>
+            <Kbd keys="?" />
+          </MenuItem>
+          <MenuSeparator />
+          <MenuItem onSelect={leave}>Sign out</MenuItem>
+        </MenuContent>
+      </Menu>
+
+      <Shortcuts open={help} onOpenChange={setHelp} />
+    </>
   )
 }
 
-function Dot({ label }: { label: string }) {
+export function Dot({ label }: { label: string }) {
   return <span role="img" aria-label={label} className="size-1.5 shrink-0 rounded-full bg-accent" />
 }

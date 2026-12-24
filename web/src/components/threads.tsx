@@ -6,6 +6,7 @@ import { ScrollArea } from "@zehin/ui/scroll-area"
 import { Tooltip } from "@zehin/ui/tooltip"
 import { ArrowLeft, Ellipsis, Maximize2, Minimize2 } from "lucide-react"
 import { api, knowledge, type Thread, type ThreadView, threadOf, threads } from "../api"
+import { useCommand } from "../commands"
 import { statusDot, statuses, statusLabel } from "../status"
 import { formatTime } from "../time"
 import { Composer } from "./composer"
@@ -52,7 +53,7 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
 
   return (
     <DraftProvider>
-      <div className="flex h-full min-h-0 flex-col">
+      <div data-thread="" className="flex h-full min-h-0 flex-col">
         <Header project={project} thread={data.thread} wide={wide} />
         {data.thread.environment && <CodeState view={data} />}
 
@@ -101,11 +102,15 @@ function Header({ project, thread, wide }: { project: string; thread: Thread; wi
   const resolve = api.useMutation("post", "/api/projects/{project}/threads/{thread}/resolve")
   const reopen = api.useMutation("post", "/api/projects/{project}/threads/{thread}/reopen")
   const path = { params: { path: { project, thread: thread.id } } }
+  const resolved = thread.status === "resolved"
+  const toggle = () => (resolved ? reopen.mutate(path) : resolve.mutate(path))
+
+  useCommand(resolved ? "Reopen the thread" : "Resolve the thread", toggle)
 
   return (
     <header className="flex shrink-0 flex-col gap-0.5 border-line border-b px-2 py-1.5">
       <div className="flex items-center gap-1">
-        <Tooltip text="Back to the project">
+        <Tooltip text="Back to the project" shortcut="escape">
           <Button
             variant="ghost"
             size="icon"
@@ -146,11 +151,7 @@ function Header({ project, thread, wide }: { project: string; thread: Thread; wi
             <Ellipsis aria-hidden="true" />
           </MenuTrigger>
           <MenuContent align="end">
-            {thread.status === "resolved" ? (
-              <MenuItem onSelect={() => reopen.mutate(path)}>Reopen</MenuItem>
-            ) : (
-              <MenuItem onSelect={() => resolve.mutate(path)}>Resolve</MenuItem>
-            )}
+            <MenuItem onSelect={toggle}>{resolved ? "Reopen" : "Resolve"}</MenuItem>
           </MenuContent>
         </Menu>
       </div>

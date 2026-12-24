@@ -1,11 +1,14 @@
 import { useQueryClient } from "@tanstack/react-query"
+import { useSearch } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
 import { Input } from "@zehin/ui/input"
 import { MentionInput } from "@zehin/ui/mention-input"
+import { useShortcut } from "@zehin/ui/shortcuts"
 import { Tooltip } from "@zehin/ui/tooltip"
 import { ArrowUp, Paperclip, Square, X } from "lucide-react"
 import { type ClipboardEvent, type DragEvent, type ReactNode, useRef, useState } from "react"
 import { api, type Chat, chat, type Mention, type Message, messageOf, type ThreadView, threadOf } from "../api"
+import { useCommand } from "../commands"
 import { upload } from "../upload"
 import { useDraft } from "./draft"
 
@@ -28,8 +31,11 @@ const kinds: Record<Mention["kind"], string> = {
 export function Composer({ project, thread, running, placeholder, children }: Props) {
   const queryClient = useQueryClient()
   const draft = useDraft()
+  const field = useRef<HTMLTextAreaElement>(null)
   const picker = useRef<HTMLInputElement>(null)
   const offered = useRef(new Map<string, Mention>())
+  const { thread: open } = useSearch({ from: "/_app/projects/$project/" })
+  const current = thread === open
 
   const [body, setBody] = useState("")
   const [files, setFiles] = useState<File[]>([])
@@ -42,6 +48,9 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
   })
   const stopChat = api.useMutation("post", "/api/projects/{project}/stop")
   const stopThread = api.useMutation("post", "/api/projects/{project}/threads/{thread}/stop")
+
+  useShortcut(current ? "c" : null, () => field.current?.focus())
+  useCommand(current && running ? "Stop the step" : null, stop, "mod+.")
 
   async function search(query: string, { signal }: { signal: AbortSignal }) {
     const response = await fetch(`/api/projects/${project}/mentions?search=${encodeURIComponent(query)}`, { signal })
@@ -133,7 +142,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
   }
 
   const stopButton = (
-    <Tooltip text="Stop the step">
+    <Tooltip text="Stop the step" shortcut={current ? "mod+." : undefined}>
       <Button size="icon" aria-label="Stop the step" onClick={stop}>
         <Square aria-hidden="true" />
       </Button>
@@ -181,6 +190,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
       {problem && <p className="text-danger">{problem}</p>}
 
       <MentionInput
+        ref={field}
         autoResize
         rows={1}
         aria-label={placeholder}

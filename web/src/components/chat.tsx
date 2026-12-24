@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { ScrollArea } from "@zehin/ui/scroll-area"
+import { Kbd } from "@zehin/ui/shortcuts"
 import { api, chat, projectOf, type Request } from "../api"
 import { CombinationSelect } from "./combination-select"
 import { Composer } from "./composer"
@@ -44,7 +45,12 @@ function WaitingBar({ requests }: { requests: Request[] }) {
         className="flex w-full cursor-default items-center gap-2 rounded-md border border-accent bg-surface px-2.5 py-1 text-left outline-ink hover:bg-hover focus-visible:outline-2"
       >
         <span aria-hidden="true" className="size-2 rounded-full bg-accent" />
-        {requests.length === 1 ? "1 request waits for your answer" : `${requests.length} requests wait for your answer`}
+        <span className="flex-1">
+          {requests.length === 1
+            ? "1 request waits for your answer"
+            : `${requests.length} requests wait for your answer`}
+        </span>
+        <Kbd keys="j" />
       </button>
     </div>
   )

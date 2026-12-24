@@ -118,6 +118,12 @@ function EditBox({ project, message, onClose }: { project: string; message: Mess
         onValueChange={(value) => setBody(value)}
         submitShortcut="enter"
         onSubmit={save}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return
+
+          event.preventDefault()
+          onClose()
+        }}
       />
       {edit.error && <p className="text-danger">{messageOf(edit.error)}</p>}
       <div className="flex justify-end gap-1.5">

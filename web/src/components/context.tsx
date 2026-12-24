@@ -110,7 +110,21 @@ function Editable({ text, empty, label, onSave, onDelete }: EditableProps) {
   if (draft !== null) {
     return (
       <div className="flex flex-col gap-1.5">
-        <Textarea autoFocus autoResize aria-label={label} value={draft} onValueChange={(value) => setDraft(value)} />
+        <Textarea
+          autoFocus
+          autoResize
+          aria-label={label}
+          value={draft}
+          onValueChange={(value) => setDraft(value)}
+          submitShortcut="mod+enter"
+          onSubmit={save}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape") return
+
+            event.preventDefault()
+            setDraft(null)
+          }}
+        />
         <div className="flex justify-end gap-1.5">
           <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
             Cancel
