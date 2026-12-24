@@ -15,7 +15,7 @@ import (
 
 const (
 	repository = "azrila-com/zehin-ai"
-	command    = "curl -fsSL https://github.com/" + repository + "/releases/latest/download/install.sh | sudo bash"
+	download   = "https://github.com/" + repository + "/releases/latest/download"
 )
 
 type Release struct {
@@ -25,26 +25,28 @@ type Release struct {
 	Notes   string `json:"notes" doc:"Web page that describes the release"`
 }
 
-type Status struct {
+type Versions struct {
 	Version string   `json:"version" doc:"Version that this server runs"`
 	Latest  *Release `json:"latest" doc:"Newest release. Null when the server could not find it."`
 	Command string   `json:"command" doc:"Command that updates the server"`
+	Desktop string   `json:"desktop" doc:"Command that installs or updates the desktop app on a Mac"`
 }
 
-type statusOutput struct {
-	Body Status
+type versionsOutput struct {
+	Body Versions
 }
 
 type API struct {
 	version string
+	address string
 
 	mu      sync.Mutex
 	latest  *Release
 	checked time.Time
 }
 
-func New(version string) *API {
-	return &API{version: version}
+func New(version, address string) *API {
+	return &API{version: version, address: address}
 }
 
 func (a *API) Register(api huma.API) {
@@ -56,8 +58,13 @@ func (a *API) Register(api huma.API) {
 	}, a.read)
 }
 
-func (a *API) read(ctx context.Context, _ *struct{}) (*statusOutput, error) {
-	return &statusOutput{Body: Status{Version: a.version, Latest: a.newest(ctx), Command: command}}, nil
+func (a *API) read(ctx context.Context, _ *struct{}) (*versionsOutput, error) {
+	return &versionsOutput{Body: Versions{
+		Version: a.version,
+		Latest:  a.newest(ctx),
+		Command: "curl -fsSL " + download + "/install.sh | sudo bash",
+		Desktop: "curl -fsSL " + download + "/desktop.sh | bash -s -- " + a.address,
+	}}, nil
 }
 
 func (a *API) newest(ctx context.Context) *Release {

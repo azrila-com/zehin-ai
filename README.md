@@ -27,17 +27,29 @@ Sysbox tests Ubuntu 22.04 and 24.04. Ubuntu 26.04 and Debian 12 and 13 are not i
 
 The server container uses the Docker socket of the host to start run containers. Treat access to the Zehin AI server as access to the host.
 
+## Install the desktop app
+
+The desktop app runs on macOS. Run this command in Terminal on your Mac, with the address of your server:
+
+```sh
+curl -fsSL https://github.com/azrila-com/zehin-ai/releases/latest/download/desktop.sh | bash -s -- zehin.example.com
+```
+
+The command puts Zehin AI in the Applications folder, saves the server address and opens the app. Run the same command again to update. **Settings → Updates** shows the command with the address of your server, and shows when the app is older than the newest version.
+
+Apple did not notarize the app. Use the command, because macOS does not open a copy that a browser downloaded until you approve it in **System Settings → Privacy & Security**.
+
 ## Repository
 
-| Folder        | Content                                                                                   |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| `server/`     | The Go server. It serves the API, the gateway, the Git proxy and the built web app.       |
-| `connectors/` | The connector standard and the connectors. [The standard](connectors/README.md)           |
-| `web/`        | The React app.                                                                            |
-| `ui/`         | The component library, built on UI SDK and Tailwind CSS. Only this folder imports UI SDK. |
-| `desktop/`    | The Tauri shell for macOS. It opens the address of your server.                           |
-| `image/`      | The image of thread environments.                                                         |
-| `deploy/`     | The server image, the Compose file and the install command.                               |
+| Folder        | Content                                                                                         |
+| ------------- | ----------------------------------------------------------------------------------------------- |
+| `server/`     | The Go server. It serves the API, the gateway, the Git proxy and the built web app.             |
+| `connectors/` | The connector standard and the connectors. [The standard](connectors/README.md)                 |
+| `web/`        | The React app.                                                                                  |
+| `ui/`         | The component library, built on UI SDK and Tailwind CSS. Only this folder imports UI SDK.       |
+| `desktop/`    | The Tauri shell for macOS. It opens the address of your server.                                 |
+| `image/`      | The image of thread environments.                                                               |
+| `deploy/`     | The server image, the Compose file and the install commands for the server and the desktop app. |
 
 ## Develop
 

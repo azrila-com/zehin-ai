@@ -1506,14 +1506,6 @@ export interface components {
         SignInInputBody: {
             password: string;
         };
-        Status: {
-            /** @description Command that updates the server */
-            command: string;
-            /** @description Newest release. Null when the server could not find it. */
-            latest: components["schemas"]["Release"];
-            /** @description Version that this server runs */
-            version: string;
-        };
         Step: {
             /** @example Claude Code · Opus 5.6 · High */
             combination: string;
@@ -1626,6 +1618,16 @@ export interface components {
         TimeZoneInputBody: {
             /** @example Asia/Baku */
             timeZone: string;
+        };
+        Versions: {
+            /** @description Command that updates the server */
+            command: string;
+            /** @description Command that installs or updates the desktop app on a Mac */
+            desktop: string;
+            /** @description Newest release. Null when the server could not find it. */
+            latest: components["schemas"]["Release"];
+            /** @description Version that this server runs */
+            version: string;
         };
         Webhook: {
             address: string;
@@ -3914,7 +3916,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Status"];
+                    "application/json": components["schemas"]["Versions"];
                 };
             };
             /** @description Error */

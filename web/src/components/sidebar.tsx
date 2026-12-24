@@ -8,6 +8,7 @@ import { Inbox, Plus } from "lucide-react"
 import { useState } from "react"
 import { inbox, type Project, projects, version } from "../api"
 import { useSignOut } from "../session"
+import { updateFor } from "../updates"
 import { ProjectForm } from "./project-form"
 
 const item =
@@ -90,8 +91,7 @@ function NewProject() {
 
 function ProfileMenu() {
   const signOut = useSignOut()
-  const { data } = useQuery(version)
-  const update = data?.latest && data.latest.version !== data.version ? data.latest : null
+  const update = updateFor(useQuery(version).data)
 
   return (
     <Menu>

@@ -8,7 +8,28 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
 
 jobs:
+  desktop:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - run: rustup target add x86_64-apple-darwin
+
+      - run: pnpm install --frozen-lockfile --filter @zehin/desktop
+
+      - run: pnpm --filter @zehin/desktop exec tauri build --target universal-apple-darwin --bundles app --config "{\"version\":\"${GITHUB_REF_NAME#v}\"}"
+
+      - run: tar -czf Zehin-AI.app.tar.gz -C desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos "Zehin AI.app"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: desktop
+          path: Zehin-AI.app.tar.gz
+
   release:
+    needs: desktop
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -59,6 +80,10 @@ jobs:
           labels: ${{ steps.environment.outputs.labels }}
           push: true
 
-      - run: gh release create "$GITHUB_REF_NAME" deploy/install.sh deploy/compose.yaml --generate-notes
+      - uses: actions/download-artifact@v8
+        with:
+          name: desktop
+
+      - run: gh release create "$GITHUB_REF_NAME" deploy/install.sh deploy/compose.yaml deploy/desktop.sh Zehin-AI.app.tar.gz --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

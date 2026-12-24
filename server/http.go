@@ -85,7 +85,7 @@ func routes(config config, pool *pgxpool.Pool) (app, error) {
 	clis.Mount(mux)
 	work.Register(api)
 	work.Mount(mux)
-	updates.New(version).Register(api)
+	updates.New(version, config.url.String()).Register(api)
 
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", webFiles())

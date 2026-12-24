@@ -13,10 +13,7 @@ use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
-const USER_AGENT: &str = concat!(
-    "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ZehinDesktop/",
-    env!("CARGO_PKG_VERSION")
-);
+const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ZehinDesktop/";
 
 struct Home(Url);
 
@@ -70,12 +67,13 @@ fn main() {
         .setup(|app| {
             let navigating = app.handle().clone();
             let opening = app.handle().clone();
+            let user_agent = format!("{USER_AGENT}{}", app.package_info().version);
 
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("Zehin AI")
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(380.0, 560.0)
-                .user_agent(USER_AGENT)
+                .user_agent(&user_agent)
                 .disable_drag_drop_handler()
                 .on_navigation(move |url| stays_inside(&navigating, url))
                 .on_new_window(move |url, _features| {

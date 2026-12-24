@@ -1,8 +1,9 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
-import { version } from "../../../api"
+import { type Release, version } from "../../../api"
 import { CopyButton } from "../../../components/markdown"
 import { Heading } from "../../../components/settings-layout"
+import { desktopVersion, onMac } from "../../../updates"
 
 export const Route = createFileRoute("/_app/settings/updates")({
   loader: ({ context }) => context.queryClient.query(version),
@@ -11,7 +12,6 @@ export const Route = createFileRoute("/_app/settings/updates")({
 
 function Updates() {
   const { data } = useSuspenseQuery(version)
-  const { latest } = data
 
   return (
     <>
@@ -19,32 +19,94 @@ function Updates() {
         Zehin AI asks GitHub for the newest version. Nothing updates without your action.
       </Heading>
 
-      {latest?.version === data.version ? (
-        <p>This server runs version {data.version}. It is the newest version.</p>
-      ) : (
-        <>
-          {latest ? (
-            <p>
-              Version {latest.version} is available. This server runs version {data.version}.{" "}
-              <a href={latest.notes} target="_blank" rel="noreferrer" className="underline underline-offset-2">
-                See what is new
-              </a>
-            </p>
-          ) : (
-            <p>This server runs version {data.version}. Zehin AI could not check for a newer version.</p>
-          )}
+      <Part
+        title="Server"
+        subject="This server"
+        running={data.version}
+        latest={data.latest}
+        place="on the server"
+        command={data.command}
+      />
 
-          <div className="flex flex-col gap-1">
-            <p className="text-muted">
-              {latest ? "Run this command on the server:" : "This command installs the newest version on the server:"}
-            </p>
-            <div className="flex items-center gap-2 rounded-lg border border-line bg-surface py-1 pr-1 pl-3">
-              <code className="min-w-0 flex-1 wrap-anywhere py-1 text-xs">{data.command}</code>
-              <CopyButton label="Copy the command" read={() => data.command} />
-            </div>
-          </div>
-        </>
+      {desktopVersion && (
+        <Part
+          title="Desktop app"
+          subject="This app"
+          running={desktopVersion}
+          latest={data.latest}
+          place="in Terminal on this Mac"
+          command={data.desktop}
+        />
+      )}
+
+      {!desktopVersion && onMac && (
+        <section className="flex flex-col gap-2">
+          <h3 className="font-medium">Desktop app</h3>
+          <p>Zehin AI has a desktop app for macOS.</p>
+          <Command label="Run this command in Terminal on your Mac:" text={data.desktop} />
+        </section>
       )}
     </>
+  )
+}
+
+function Part({
+  title,
+  subject,
+  running,
+  latest,
+  place,
+  command,
+}: {
+  title: string
+  subject: string
+  running: string
+  latest: Release | null
+  place: string
+  command: string
+}) {
+  const current = latest?.version === running
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h3 className="font-medium">{title}</h3>
+
+      <p>
+        {subject} runs version {running}. <State current={current} latest={latest} />
+      </p>
+
+      {!current && (
+        <Command
+          label={latest ? `Run this command ${place}:` : `To install the newest version, run this command ${place}:`}
+          text={command}
+        />
+      )}
+    </section>
+  )
+}
+
+function State({ current, latest }: { current: boolean; latest: Release | null }) {
+  if (current) return "It is the newest version."
+  if (!latest) return "Zehin AI could not check for a newer version."
+
+  return (
+    <>
+      Version {latest.version} is available.{" "}
+      <a href={latest.notes} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+        See what is new
+      </a>
+    </>
+  )
+}
+
+function Command({ label, text }: { label: string; text: string }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-muted">{label}</p>
+      <div className="flex items-center gap-2 rounded-lg border border-line bg-surface py-1 pr-1 pl-3">
+        <code className="min-w-0 flex-1 wrap-anywhere py-1 text-xs">{text}</code>
+        <CopyButton label="Copy the command" read={() => text} />
+      </div>
+    </div>
   )
 }

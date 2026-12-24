@@ -23,6 +23,8 @@ export type Connector = Schemas["Connector"]
 export type Account = Schemas["Account"]
 export type Task = Schemas["Task"]
 export type Permission = Schemas["Permission"]
+export type Versions = Schemas["Versions"]
+export type Release = NonNullable<Schemas["Release"]>
 export type Wizard = Schemas["Session"]["wizard"]
 
 export const api = createClient(createFetchClient<paths>())
