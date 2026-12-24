@@ -177,7 +177,7 @@ fn stays_inside(app: &AppHandle, url: &Url) -> bool {
 fn is_inside(app: &AppHandle, url: &Url) -> bool {
     let home = app
         .try_state::<Home>()
-        .is_none_or(|home| home.0.origin() == url.origin());
+        .is_none_or(|home| same_origin(&home.0, url));
 
     let server = app
         .state::<Server>()
@@ -185,9 +185,15 @@ fn is_inside(app: &AppHandle, url: &Url) -> bool {
         .lock()
         .expect("server address")
         .as_ref()
-        .is_some_and(|server| server.origin() == url.origin());
+        .is_some_and(|server| same_origin(server, url));
 
     home || server || url.scheme() == "about"
+}
+
+fn same_origin(one: &Url, other: &Url) -> bool {
+    one.scheme() == other.scheme()
+        && one.host_str() == other.host_str()
+        && one.port_or_known_default() == other.port_or_known_default()
 }
 
 fn launch_at_login(app: &AppHandle, item: &CheckMenuItem<tauri::Wry>) {
