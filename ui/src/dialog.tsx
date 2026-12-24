@@ -1,5 +1,6 @@
 import {
   DialogContent as ContentPart,
+  createDialogController,
   DialogDescription as DescriptionPart,
   Dialog,
   DialogBackdrop,
@@ -9,7 +10,7 @@ import {
 } from "@ui-sdk/react/dialog"
 import { cn, type Styled } from "./cn"
 
-export { Dialog, DialogClose, DialogTrigger }
+export { createDialogController, Dialog, DialogClose, DialogTrigger }
 
 export const backdrop =
   "fixed inset-0 bg-overlay transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0"
@@ -17,11 +18,19 @@ export const backdrop =
 export const panel =
   "fixed inset-0 m-auto flex h-fit max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-4 overflow-auto rounded-xl border border-line bg-surface p-5 text-ink shadow-xl outline-none transition-[opacity,scale] duration-150 data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 motion-reduce:transition-none"
 
-export function DialogContent({ className, ...props }: Styled<typeof ContentPart>) {
+const widths = {
+  md: "max-w-md",
+  xl: "max-w-xl",
+  "2xl": "max-w-2xl",
+}
+
+type ContentProps = Styled<typeof ContentPart> & { width?: keyof typeof widths }
+
+export function DialogContent({ width = "md", className, ...props }: ContentProps) {
   return (
     <>
       <DialogBackdrop className={backdrop} />
-      <ContentPart className={cn(panel, "max-w-md", className)} {...props} />
+      <ContentPart className={cn(panel, widths[width], className)} {...props} />
     </>
   )
 }

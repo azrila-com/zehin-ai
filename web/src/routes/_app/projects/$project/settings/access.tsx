@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
+import { Row } from "@zehin/ui/row"
 import { access, api } from "../../../../../api"
 import { Heading } from "../../../../../components/settings-layout"
 import { formatDate } from "../../../../../time"
@@ -26,23 +27,19 @@ function Access() {
 
       <ul className="divide-y divide-line border-line border-y empty:hidden">
         {data.map((entry) => (
-          <li key={entry.connector + entry.tool} className="flex items-center gap-3 py-2.5">
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-medium">{entry.tool.replaceAll("_", " ")}</p>
-              <p className="truncate text-muted">
-                {entry.label} · Saved {formatDate(entry.at)}
-              </p>
-            </div>
-            <Button
-              size="sm"
-              onClick={() =>
-                remove.mutate({
-                  params: { path: { project }, query: { connector: entry.connector, tool: entry.tool } },
-                })
-              }
-            >
-              Remove
-            </Button>
+          <li key={entry.connector + entry.tool} className="py-2.5">
+            <Row title={entry.tool.replaceAll("_", " ")} description={`${entry.label} · Saved ${formatDate(entry.at)}`}>
+              <Button
+                size="sm"
+                onClick={() =>
+                  remove.mutate({
+                    params: { path: { project }, query: { connector: entry.connector, tool: entry.tool } },
+                  })
+                }
+              >
+                Remove
+              </Button>
+            </Row>
           </li>
         ))}
       </ul>

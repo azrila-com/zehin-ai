@@ -1,9 +1,11 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Badge } from "@zehin/ui/badge"
 import { Button } from "@zehin/ui/button"
+import { Card } from "@zehin/ui/card"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@zehin/ui/collapsible"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@zehin/ui/dialog"
 import { PasswordInput } from "@zehin/ui/password-input"
+import { Row } from "@zehin/ui/row"
 import { type FormEvent, useState } from "react"
 import { type Account, accounts, api, type Connector, connectors } from "../api"
 import { formatTime } from "../time"
@@ -17,20 +19,18 @@ export function Directory() {
   return (
     <ul className="flex flex-col gap-3">
       {directory.map((connector) => (
-        <li key={connector.name} className="flex flex-col gap-3 rounded-lg border border-line bg-surface p-4">
-          <header className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <h3 className="font-medium">{connector.label}</h3>
-              <p className="text-muted">{connector.about}</p>
-            </div>
-            <Connect connector={connector} />
-          </header>
+        <li key={connector.name}>
+          <Card>
+            <Row title={<h3>{connector.label}</h3>} description={connector.about}>
+              <Connect connector={connector} />
+            </Row>
 
-          {saved
-            .filter((account) => account.connector === connector.name)
-            .map((account) => (
-              <AccountRow key={account.id} account={account} connector={connector} />
-            ))}
+            {saved
+              .filter((account) => account.connector === connector.name)
+              .map((account) => (
+                <AccountRow key={account.id} account={account} connector={connector} />
+              ))}
+          </Card>
         </li>
       ))}
     </ul>
@@ -60,12 +60,11 @@ function AccountRow({ account, connector }: { account: Account; connector: Conne
 
   return (
     <section className="flex flex-col gap-2 border-line border-t pt-3">
-      <div className="flex items-center gap-2">
-        <span className="min-w-0 flex-1 truncate font-medium">{account.name}</span>
+      <Row title={account.name}>
         <Button size="sm" variant="ghost" onClick={() => remove.mutate({ params: { path: { account: account.id } } })}>
           Remove
         </Button>
-      </div>
+      </Row>
 
       {account.webhook && connector.events && (
         <div className="flex flex-col gap-1 text-xs">

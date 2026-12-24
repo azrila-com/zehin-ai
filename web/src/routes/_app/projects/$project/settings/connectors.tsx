@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
+import { Row } from "@zehin/ui/row"
 import { Switch } from "@zehin/ui/switch"
 import { accounts, api, connections, connectors } from "../../../../../api"
 import { Heading } from "../../../../../components/settings-layout"
@@ -42,20 +43,17 @@ function ProjectConnectors() {
 
       <ul className="divide-y divide-line border-line border-y">
         {saved.map((account) => (
-          <li key={account.id}>
-            <div className="flex items-center gap-3 py-2.5">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{account.name}</span>
-                <span className="block text-muted">
-                  {directory.find((connector) => connector.name === account.connector)?.label}
-                </span>
-              </span>
+          <li key={account.id} className="py-2.5">
+            <Row
+              title={account.name}
+              description={directory.find((connector) => connector.name === account.connector)?.label}
+            >
               <Switch
                 aria-label={`Use ${account.name} in this project`}
                 checked={used.accounts.includes(account.id)}
                 onCheckedChange={(selected) => toggle(account.id, selected)}
               />
-            </div>
+            </Row>
           </li>
         ))}
       </ul>

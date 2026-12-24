@@ -2,6 +2,7 @@ import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Badge } from "@zehin/ui/badge"
 import { Button } from "@zehin/ui/button"
+import { Row } from "@zehin/ui/row"
 import { api, type Device, devices } from "../../../api"
 import { useSignOut } from "../../../session"
 import { formatAgo, formatDate } from "../../../time"
@@ -46,20 +47,16 @@ function DeviceRow({ device }: { device: Device }) {
   }
 
   return (
-    <li className="flex items-center gap-3 py-2.5">
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <span className="truncate font-medium">{device.name}</span>
-          {device.current && <Badge>This device</Badge>}
-        </div>
-        <p className="truncate text-muted">
-          Signed in {formatDate(device.signedInAt)} · Active {formatAgo(device.lastSeenAt)}
-        </p>
-      </div>
-
-      <Button size="sm" onClick={signOut}>
-        Sign out
-      </Button>
+    <li className="py-2.5">
+      <Row
+        title={device.name}
+        description={`Signed in ${formatDate(device.signedInAt)} · Active ${formatAgo(device.lastSeenAt)}`}
+      >
+        {device.current && <Badge>This device</Badge>}
+        <Button size="sm" onClick={signOut}>
+          Sign out
+        </Button>
+      </Row>
     </li>
   )
 }

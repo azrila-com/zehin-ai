@@ -1,6 +1,7 @@
 import { useQueryClient, useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
+import { Stepper, StepperList, StepperPanel, StepperStep } from "@zehin/ui/stepper"
 import type { ReactNode } from "react"
 import { push } from "../alerts"
 import { accounts, api, combinations, connectors, isSignedOut, providers, session, type Wizard } from "../api"
@@ -10,10 +11,15 @@ import { DeviceAlerts } from "../components/device-alerts"
 import { Directory } from "../components/directory"
 import { ProjectForm } from "../components/project-form"
 import { ProviderCard } from "../components/provider-card"
-import { Heading } from "../components/settings-layout"
 import { useEvents } from "../events"
 
-const steps: Wizard[] = ["providers", "combinations", "connectors", "notifications", "project"]
+const steps: { name: Wizard; label: string }[] = [
+  { name: "providers", label: "Providers" },
+  { name: "combinations", label: "Combinations" },
+  { name: "connectors", label: "Connectors" },
+  { name: "notifications", label: "Notifications" },
+  { name: "project", label: "Project" },
+]
 
 export const Route = createFileRoute("/welcome")({
   beforeLoad: async ({ context }) => {
@@ -41,103 +47,122 @@ function Welcome() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const { data } = useSuspenseQuery(session)
+  const { data: clis } = useSuspenseQuery(providers)
   const move = api.useMutation("put", "/api/wizard", {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: session.queryKey }),
   })
 
-  const step = steps.includes(data.wizard) ? data.wizard : "project"
-  const next = steps[steps.indexOf(step) + 1]
+  const step = steps.find((candidate) => candidate.name === data.wizard) ?? steps[steps.length - 1]
+  const at = steps.indexOf(step)
+  const ready = clis.some((provider) => provider.signedIn)
+
+  function go(to: Wizard) {
+    return move.mutateAsync({ body: { step: to } })
+  }
 
   return (
-    <main className="mx-auto flex min-h-full max-w-2xl flex-col gap-6 p-6">
-      <div>
+    <main className="mx-auto flex min-h-full max-w-2xl flex-col gap-8 p-6 md:pt-12">
+      <header className="flex items-baseline justify-between gap-4">
         <span className="font-semibold">Zehin AI</span>
-        <p className="text-muted">
-          Step {steps.indexOf(step) + 1} of {steps.length}
-        </p>
-      </div>
+        <span className="text-muted sm:hidden">
+          Step {at + 1} of {steps.length} · {step.label}
+        </span>
+      </header>
 
-      {step === "providers" && (
-        <Providers>
-          <Next label="Continue" onClick={() => move.mutateAsync({ body: { step: "combinations" } })} />
-        </Providers>
-      )}
+      <Stepper
+        aria-label="Setup"
+        value={step.name}
+        onValueChange={(to) => to && move.mutate({ body: { step: to as Wizard } })}
+      >
+        <StepperList>
+          {steps.map((candidate, index) => (
+            <StepperStep key={candidate.name} value={candidate.name} disabled={index > at}>
+              {candidate.label}
+            </StepperStep>
+          ))}
+        </StepperList>
 
-      {step === "combinations" && (
-        <>
-          <Heading title="Model combinations">
-            A combination is a provider, a model and an effort level, saved together. Each signed-in provider has one.
-            You can add more now or later.
-          </Heading>
+        <Step
+          name="providers"
+          title="Sign in to a provider"
+          text="A provider is an official command-line tool that runs a model on this server. Sign in to one provider with a subscription or an API key. You can add the other later in Settings."
+        >
+          <div className="flex flex-col gap-3">
+            {clis.map((provider) => (
+              <ProviderCard key={provider.name} provider={provider} />
+            ))}
+          </div>
+
+          <Next hint={ready ? undefined : "Sign in to one provider to continue."} onClick={() => go("combinations")} />
+        </Step>
+
+        <Step
+          name="combinations"
+          title="Model combinations"
+          text="A combination is a provider, a model and an effort level, saved together. Each signed-in provider has one. You can add more now or later."
+        >
           <CombinationList />
           <CombinationForm />
-          <Next label="Continue" onClick={() => move.mutateAsync({ body: { step: next } })} />
-        </>
-      )}
+          <Next onClick={() => go("connectors")} />
+        </Step>
 
-      {step === "connectors" && (
-        <>
-          <Heading title="Connectors">
-            Connect the accounts that your projects use. You can skip this step and connect accounts later in Settings.
-          </Heading>
+        <Step
+          name="connectors"
+          title="Connectors"
+          text="Connect the accounts that your projects use. You can skip this step and connect accounts later in Settings."
+        >
           <Directory />
-          <Next label="Continue" onClick={() => move.mutateAsync({ body: { step: next } })} />
-        </>
-      )}
+          <Next onClick={() => go("notifications")} />
+        </Step>
 
-      {step === "notifications" && (
-        <>
-          <Heading title="Notifications">
-            Zehin AI can alert this device when a request needs your answer. You can skip this step and allow
-            notifications later in the Settings of a project.
-          </Heading>
+        <Step
+          name="notifications"
+          title="Notifications"
+          text="Zehin AI can alert this device when a request needs your answer. You can skip this step and allow notifications later in the Settings of a project."
+        >
           <DeviceAlerts />
-          <Next label="Continue" onClick={() => move.mutateAsync({ body: { step: next } })} />
-        </>
-      )}
+          <Next onClick={() => go("project")} />
+        </Step>
 
-      {step === "project" && (
-        <>
-          <Heading title="Create your first project">
-            A project has one conversation with a coordinator. The coordinator delegates the work to threads.
-          </Heading>
+        <Step
+          name="project"
+          title="Create your first project"
+          text="A project has one conversation with a coordinator. The coordinator delegates the work to threads."
+        >
           <ProjectForm
             onCreated={async (project) => {
-              await move.mutateAsync({ body: { step: "done" } })
+              await go("done")
               navigate({ to: "/projects/$project", params: { project: project.id } })
             }}
           />
-        </>
-      )}
+        </Step>
+      </Stepper>
 
       {move.error && <p className="text-danger">{move.error.detail}</p>}
     </main>
   )
 }
 
-function Providers({ children }: { children: ReactNode }) {
-  const { data } = useSuspenseQuery(providers)
-
+function Step({ name, title, text, children }: { name: Wizard; title: string; text: string; children: ReactNode }) {
   return (
-    <>
-      <Heading title="Install a provider and sign in">
-        A provider is an official command-line tool that runs a model on this server. One provider is required. You can
-        add the second later in Settings.
-      </Heading>
-
-      {data.map((provider) => (
-        <ProviderCard key={provider.name} provider={provider} />
-      ))}
+    <StepperPanel value={name} className="flex flex-col gap-6">
+      <div>
+        <h1 className="font-semibold text-lg">{title}</h1>
+        <p className="text-muted">{text}</p>
+      </div>
 
       {children}
-    </>
+    </StepperPanel>
   )
 }
 
-function Next({ label, onClick }: { label: string; onClick: () => Promise<unknown> }) {
+function Next({ hint, onClick }: { hint?: string; onClick: () => Promise<unknown> }) {
   return (
-    <Button variant="primary" className="self-start" onClick={onClick}>
-      {label}
-    </Button>
+    <div className="flex items-center gap-3">
+      <Button variant="primary" disabled={Boolean(hint)} focusableWhenDisabled onClick={onClick}>
+        Continue
+      </Button>
+      {hint && <p className="text-muted">{hint}</p>}
+    </div>
   )
 }

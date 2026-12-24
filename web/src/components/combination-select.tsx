@@ -43,7 +43,7 @@ export function CombinationSelect({ value, onChange, withAuto, className, "aria-
       />
 
       <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogContent className="max-w-xl">
+        <DialogContent width="xl">
           <DialogTitle>Add combination</DialogTitle>
           <CombinationForm
             onSaved={(combination) => {

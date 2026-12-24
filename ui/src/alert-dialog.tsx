@@ -4,13 +4,14 @@ import {
   AlertDialogClose,
   AlertDialogTrigger,
   AlertDialogContent as ContentPart,
+  createAlertDialogController,
   AlertDialogDescription as DescriptionPart,
   AlertDialogTitle as TitlePart,
 } from "@ui-sdk/react/alert-dialog"
 import { cn, type Styled } from "./cn"
 import { backdrop, panel } from "./dialog"
 
-export { AlertDialog, AlertDialogClose, AlertDialogTrigger }
+export { AlertDialog, AlertDialogClose, AlertDialogTrigger, createAlertDialogController }
 
 export function AlertDialogContent({ className, ...props }: Styled<typeof ContentPart>) {
   return (

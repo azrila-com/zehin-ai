@@ -3,7 +3,7 @@ import { FitAddon } from "@xterm/addon-fit"
 import { Terminal as Xterm } from "@xterm/xterm"
 import { useEffect, useRef } from "react"
 
-export function Terminal({ provider, onEnd }: { provider: string; onEnd?: () => void }) {
+export function Terminal({ provider, onEnd }: { provider: string; onEnd?: (reason: string) => void }) {
   const host = useRef<HTMLDivElement>(null)
   const ended = useRef(onEnd)
   ended.current = onEnd
@@ -23,13 +23,16 @@ export function Terminal({ provider, onEnd }: { provider: string; onEnd?: () => 
     const socket = new WebSocket(address)
     socket.binaryType = "arraybuffer"
 
+    const end = (event: CloseEvent) => ended.current?.(event.reason)
+
     socket.addEventListener("message", (event) => terminal.write(new Uint8Array(event.data as ArrayBuffer)))
-    socket.addEventListener("close", () => ended.current?.())
+    socket.addEventListener("close", end)
 
     const typing = terminal.onData((typed) => socket.readyState === WebSocket.OPEN && socket.send(typed))
     terminal.focus()
 
     return () => {
+      socket.removeEventListener("close", end)
       typing.dispose()
       socket.close()
       terminal.dispose()

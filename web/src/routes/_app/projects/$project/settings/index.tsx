@@ -11,6 +11,7 @@ import {
 import { Button } from "@zehin/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@zehin/ui/field"
 import { Input } from "@zehin/ui/input"
+import { Row } from "@zehin/ui/row"
 import type { FormEvent } from "react"
 import { api, messageOf, type Project, projectOf } from "../../../../../api"
 import { Heading } from "../../../../../components/settings-layout"
@@ -78,13 +79,9 @@ function ProjectSection() {
 
 function Action({ title, text, children }: { title: string; text: string; children: React.ReactNode }) {
   return (
-    <section className="flex items-center gap-4 border-line border-t pt-4">
-      <div className="min-w-0 flex-1">
-        <h3 className="font-medium">{title}</h3>
-        <p className="text-muted">{text}</p>
-      </div>
+    <Row className="border-line border-t pt-4" title={<h3>{title}</h3>} description={text}>
       {children}
-    </section>
+    </Row>
   )
 }
 
