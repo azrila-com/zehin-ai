@@ -2,8 +2,6 @@
 
 Zehin AI gives a software engineer one conversation for each project. A coordinator delegates the work to threads, and each role runs on the AI provider the engineer chose. It is open source. You run it on your own server and you are its only user.
 
-The product decisions and the roadmap are in [Linear](https://linear.app/azrila-com/project/zehin-ai-71d9a2298b55).
-
 ## Install on a server
 
 The server needs:
