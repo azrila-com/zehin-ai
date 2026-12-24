@@ -138,3 +138,7 @@ To receive an event, a service must reach `https://<your domain>/hooks/<account>
 | Desktop web | Web Push             | A browser with notifications allowed. Chrome must run in the background. Safari need not run. |
 | Mobile web  | Web Push             | Notification permission. On iPhone and iPad, the web app must be on the Home Screen.          |
 | Desktop app | Native notification  | The app must run. The system tray is enough. After Quit, no desktop notification arrives.     |
+
+## License
+
+[MIT](LICENSE)
