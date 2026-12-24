@@ -2,10 +2,26 @@ name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+
+concurrency: release
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      next: ${{ steps.bump.outputs.next }}
+    steps:
+      - id: bump
+        run: |
+          latest=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          latest=${latest#v}
+          echo "next=${latest%.*}.$((${latest##*.} + 1))" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   desktop:
+    needs: version
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -16,7 +32,9 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --filter @zehin/desktop
 
-      - run: pnpm --filter @zehin/desktop exec tauri build --target universal-apple-darwin --bundles app --config "{\"version\":\"${GITHUB_REF_NAME#v}\"}"
+      - run: pnpm --filter @zehin/desktop exec tauri build --target universal-apple-darwin --bundles app --config "{\"version\":\"$VERSION\"}"
+        env:
+          VERSION: ${{ needs.version.outputs.next }}
 
       - run: tar -czf Zehin-AI.app.tar.gz -C desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos "Zehin AI.app"
 
@@ -26,6 +44,7 @@ jobs:
           path: Zehin-AI.app.tar.gz
 
   server:
+    needs: version
     uses: docker/github-builder/.github/workflows/build.yml@v1
     permissions:
       contents: read
@@ -40,7 +59,7 @@ jobs:
       set-meta-labels: true
       meta-images: ghcr.io/${{ github.repository }}
       meta-tags: |
-        type=semver,pattern={{version}}
+        type=semver,pattern={{version}},value=${{ needs.version.outputs.next }}
         type=raw,value=latest
     secrets:
       registry-auths: |
@@ -49,6 +68,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
   environment:
+    needs: version
     uses: docker/github-builder/.github/workflows/build.yml@v1
     permissions:
       contents: read
@@ -62,7 +82,7 @@ jobs:
       set-meta-labels: true
       meta-images: ghcr.io/${{ github.repository }}-environment
       meta-tags: |
-        type=semver,pattern={{version}}
+        type=semver,pattern={{version}},value=${{ needs.version.outputs.next }}
         type=raw,value=latest
     secrets:
       registry-auths: |
@@ -71,7 +91,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
   release:
-    needs: [desktop, server, environment]
+    needs: [version, desktop, server, environment]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -82,6 +102,7 @@ jobs:
         with:
           name: desktop
 
-      - run: gh release create "$GITHUB_REF_NAME" deploy/install.sh deploy/compose.yaml deploy/desktop.sh Zehin-AI.app.tar.gz --generate-notes
+      - run: gh release create "v$VERSION" deploy/install.sh deploy/compose.yaml deploy/desktop.sh Zehin-AI.app.tar.gz --target "$GITHUB_SHA" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.next }}
