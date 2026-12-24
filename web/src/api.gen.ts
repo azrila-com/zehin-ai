@@ -955,6 +955,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read the version of this server and the newest release */
+        get: operations["get-version"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/wizard": {
         parameters: {
             query?: never;
@@ -1392,6 +1409,11 @@ export interface components {
             /** @description The selected part of the message */
             text: string;
         };
+        Release: {
+            /** @description Web page that describes the release */
+            notes: string;
+            version: string;
+        } | null;
         RenameFileInputBody: {
             name: string;
         };
@@ -1483,6 +1505,14 @@ export interface components {
         };
         SignInInputBody: {
             password: string;
+        };
+        Status: {
+            /** @description Command that updates the server */
+            command: string;
+            /** @description Newest release. Null when the server could not find it. */
+            latest: components["schemas"]["Release"];
+            /** @description Version that this server runs */
+            version: string;
         };
         Step: {
             /** @example Claude Code · Opus 5.6 · High */
@@ -3857,6 +3887,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "get-version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Status"];
+                };
             };
             /** @description Error */
             default: {

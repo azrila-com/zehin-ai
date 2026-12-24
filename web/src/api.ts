@@ -35,6 +35,7 @@ export const projects = api.queryOptions("get", "/api/projects")
 export const inbox = api.queryOptions("get", "/api/inbox")
 export const connectors = api.queryOptions("get", "/api/connectors")
 export const accounts = api.queryOptions("get", "/api/accounts")
+export const version = api.queryOptions("get", "/api/version")
 
 export function projectOf(project: string) {
   return api.queryOptions("get", "/api/projects/{project}", { params: { path: { project } } })

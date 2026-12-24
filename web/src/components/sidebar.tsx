@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@zehin/ui/dialog"
@@ -6,7 +6,7 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@zehin/
 import { Tooltip } from "@zehin/ui/tooltip"
 import { Inbox, Plus } from "lucide-react"
 import { useState } from "react"
-import { inbox, type Project, projects } from "../api"
+import { inbox, type Project, projects, version } from "../api"
 import { useSignOut } from "../session"
 import { ProjectForm } from "./project-form"
 
@@ -57,7 +57,7 @@ function ProjectLink({ project, asked }: { project: Project; asked: boolean }) {
   return (
     <Link to="/projects/$project" params={{ project: project.id }} className={item}>
       <span className="min-w-0 flex-1 truncate">{project.name}</span>
-      {asked && <span role="img" aria-label="A request waits" className="size-1.5 shrink-0 rounded-full bg-accent" />}
+      {asked && <Dot label="A request waits" />}
     </Link>
   )
 }
@@ -90,17 +90,25 @@ function NewProject() {
 
 function ProfileMenu() {
   const signOut = useSignOut()
+  const { data } = useQuery(version)
+  const update = data?.latest && data.latest.version !== data.version ? data.latest : null
 
   return (
     <Menu>
       <MenuTrigger render={<Button variant="ghost" size="sm" className="min-w-0 justify-start" />}>
-        <span className="truncate">{location.host}</span>
+        <span className="min-w-0 flex-1 truncate text-left">{location.host}</span>
+        {update && <Dot label="An update is available" />}
       </MenuTrigger>
       <MenuContent side="top" align="start">
+        {update && <MenuItem render={<Link to="/settings/updates" />}>Version {update.version} is available</MenuItem>}
         <MenuItem render={<Link to="/settings/providers" />}>Settings</MenuItem>
         <MenuSeparator />
         <MenuItem onSelect={() => signOut.mutateAsync({})}>Sign out</MenuItem>
       </MenuContent>
     </Menu>
   )
+}
+
+function Dot({ label }: { label: string }) {
+  return <span role="img" aria-label={label} className="size-1.5 shrink-0 rounded-full bg-accent" />
 }

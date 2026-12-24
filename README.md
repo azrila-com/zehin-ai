@@ -21,6 +21,8 @@ The command installs [Sysbox](https://github.com/nestybox/sysbox), starts the st
 
 Run the same command again to update. Projects, sign-ins and settings stay.
 
+**Settings → Updates** shows when a new version is available. While you use the app, the server asks GitHub for the [latest release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) at most one time each hour. The request carries no data from the server. Nothing updates without your action.
+
 Sysbox tests Ubuntu 22.04 and 24.04. Ubuntu 26.04 and Debian 12 and 13 are not in its [tested list](https://github.com/nestybox/sysbox/blob/master/docs/distro-compat.md). Sysbox expects them to work because their kernel is newer than 5.12.
 
 The server container uses the Docker socket of the host to start run containers. Treat access to the Zehin AI server as access to the host.

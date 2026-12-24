@@ -26,6 +26,9 @@ function Settings() {
           <Link to="/settings/devices" className={sectionLink}>
             Devices
           </Link>
+          <Link to="/settings/updates" className={sectionLink}>
+            Updates
+          </Link>
         </>
       }
     >

@@ -25,6 +25,7 @@ import { Route as AppSettingsConnectorsRouteImport } from './routes/_app/setting
 import { Route as AppSettingsDevicesRouteImport } from './routes/_app/settings/devices'
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
 import { Route as AppSettingsProvidersRouteImport } from './routes/_app/settings/providers'
+import { Route as AppSettingsUpdatesRouteImport } from './routes/_app/settings/updates'
 import { Route as AppProjectsProjectIndexRouteImport } from './routes/_app/projects/$project/index'
 import { Route as AppProjectsProjectSettingsRouteImport } from './routes/_app/projects/$project/settings'
 import { Route as AppProjectsProjectSettingsIndexRouteImport } from './routes/_app/projects/$project/settings/index'
@@ -113,6 +114,11 @@ const AppSettingsProvidersRoute = AppSettingsProvidersRouteImport.update({
   path: '/providers',
   getParentRoute: () => AppSettingsRoute,
 } as any)
+const AppSettingsUpdatesRoute = AppSettingsUpdatesRouteImport.update({
+  id: '/updates',
+  path: '/updates',
+  getParentRoute: () => AppSettingsRoute,
+} as any)
 const AppProjectsProjectIndexRoute = AppProjectsProjectIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -180,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/settings/devices': typeof AppSettingsDevicesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
   '/settings/providers': typeof AppSettingsProvidersRoute
+  '/settings/updates': typeof AppSettingsUpdatesRoute
   '/projects/': typeof AppProjectsIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/projects/$project/settings': typeof AppProjectsProjectSettingsRouteWithChildren
@@ -203,6 +210,7 @@ export interface FileRoutesByTo {
   '/settings/devices': typeof AppSettingsDevicesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
   '/settings/providers': typeof AppSettingsProvidersRoute
+  '/settings/updates': typeof AppSettingsUpdatesRoute
   '/projects': typeof AppProjectsIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/projects/$project': typeof AppProjectsProjectIndexRoute
@@ -230,6 +238,7 @@ export interface FileRoutesById {
   '/_app/settings/devices': typeof AppSettingsDevicesRoute
   '/_app/settings/profile': typeof AppSettingsProfileRoute
   '/_app/settings/providers': typeof AppSettingsProvidersRoute
+  '/_app/settings/updates': typeof AppSettingsUpdatesRoute
   '/_app/projects/': typeof AppProjectsIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_app/projects/$project/settings': typeof AppProjectsProjectSettingsRouteWithChildren
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/settings/devices'
     | '/settings/profile'
     | '/settings/providers'
+    | '/settings/updates'
     | '/projects/'
     | '/settings/'
     | '/projects/$project/settings'
@@ -280,6 +290,7 @@ export interface FileRouteTypes {
     | '/settings/devices'
     | '/settings/profile'
     | '/settings/providers'
+    | '/settings/updates'
     | '/projects'
     | '/settings'
     | '/projects/$project'
@@ -306,6 +317,7 @@ export interface FileRouteTypes {
     | '/_app/settings/devices'
     | '/_app/settings/profile'
     | '/_app/settings/providers'
+    | '/_app/settings/updates'
     | '/_app/projects/'
     | '/_app/settings/'
     | '/_app/projects/$project/settings'
@@ -439,6 +451,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsProvidersRouteImport
       parentRoute: typeof AppSettingsRoute
     }
+    '/_app/settings/updates': {
+      id: '/_app/settings/updates'
+      path: '/updates'
+      fullPath: '/settings/updates'
+      preLoaderRoute: typeof AppSettingsUpdatesRouteImport
+      parentRoute: typeof AppSettingsRoute
+    }
     '/_app/projects/$project/': {
       id: '/_app/projects/$project/'
       path: '/'
@@ -511,6 +530,7 @@ interface AppSettingsRouteChildren {
   AppSettingsDevicesRoute: typeof AppSettingsDevicesRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
   AppSettingsProvidersRoute: typeof AppSettingsProvidersRoute
+  AppSettingsUpdatesRoute: typeof AppSettingsUpdatesRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
 }
 
@@ -520,6 +540,7 @@ const AppSettingsRouteChildren: AppSettingsRouteChildren = {
   AppSettingsDevicesRoute: AppSettingsDevicesRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,
   AppSettingsProvidersRoute: AppSettingsProvidersRoute,
+  AppSettingsUpdatesRoute: AppSettingsUpdatesRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
 }
 

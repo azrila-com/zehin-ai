@@ -17,6 +17,7 @@ import (
 	"github.com/azrila-com/zehin-ai/server/core"
 	"github.com/azrila-com/zehin-ai/server/events"
 	"github.com/azrila-com/zehin-ai/server/providers"
+	"github.com/azrila-com/zehin-ai/server/updates"
 	"github.com/azrila-com/zehin-ai/web"
 )
 
@@ -84,6 +85,7 @@ func routes(config config, pool *pgxpool.Pool) (app, error) {
 	clis.Mount(mux)
 	work.Register(api)
 	work.Mount(mux)
+	updates.New(version).Register(api)
 
 	mux.Handle("/api/", http.NotFoundHandler())
 	mux.Handle("/", webFiles())
