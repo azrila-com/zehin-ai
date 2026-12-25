@@ -7,6 +7,7 @@ import { Ellipsis, FileText, Folder, Pencil, Plus, Trash2 } from "lucide-react"
 import { type ReactNode, useRef, useState } from "react"
 import { api, type Entry, knowledge, type File as Saved } from "../api"
 import { upload } from "../upload"
+import { Viewer } from "./files"
 import { NameDialog } from "./name-dialog"
 
 type Save = (body: string) => void
@@ -258,24 +259,32 @@ function Row({ project, file }: { project: string; file: Saved }) {
   const rename = api.useMutation("put", "/api/projects/{project}/files/{file}/name")
   const remove = api.useMutation("delete", "/api/projects/{project}/files/{file}")
   const [renaming, setRenaming] = useState(false)
+  const [viewing, setViewing] = useState<number | null>(null)
   const path = { project, file: file.id }
+  const address = `/api/projects/${project}/files/${file.id}/content`
+  const image = file.mediaType.startsWith("image/")
   const Icon = file.folder ? Folder : FileText
 
   return (
     <div className="group/file flex h-7 items-center gap-1.5 rounded-md px-1 hover:bg-hover pointer-coarse:h-10">
       <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
-      {file.folder ? (
-        <span className="min-w-0 flex-1 truncate">{file.name}</span>
-      ) : (
-        <a
-          href={`/api/projects/${project}/files/${file.id}/content`}
-          target="_blank"
-          rel="noreferrer"
-          className="min-w-0 flex-1 truncate hover:underline"
+      {file.folder && <span className="min-w-0 flex-1 truncate">{file.name}</span>}
+      {image && (
+        <button
+          type="button"
+          onClick={() => setViewing(0)}
+          className="min-w-0 flex-1 cursor-default truncate text-left outline-ink hover:underline focus-visible:outline-2"
         >
+          {file.name}
+        </button>
+      )}
+      {!file.folder && !image && (
+        <a href={address} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate hover:underline">
           {file.name}
         </a>
       )}
+
+      <Viewer pictures={[{ name: file.name, address }]} index={viewing} onIndexChange={setViewing} />
 
       <Menu>
         <MenuTrigger

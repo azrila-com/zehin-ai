@@ -94,6 +94,11 @@ func (c *Core) render(ctx context.Context, message db.Message) string {
 	var quotes []Quote
 	json.Unmarshal(message.Quotes, &quotes)
 	for _, quote := range quotes {
+		if quote.Note == "" {
+			fmt.Fprintf(&text, "\n[Quote: %q]", quote.Text)
+			continue
+		}
+
 		fmt.Fprintf(&text, "\n[Quote: %q. The owner's note on this part: %s]", quote.Text, quote.Note)
 	}
 

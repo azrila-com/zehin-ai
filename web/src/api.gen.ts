@@ -1414,6 +1414,7 @@ export interface components {
             resource: string;
         };
         SendMessageInputBody: {
+            /** @description Text of the message. It can be empty when the message has quotes. */
             body: string;
             mentions?: components["schemas"]["Mention"][] | null;
             quotes?: components["schemas"]["Quote"][] | null;

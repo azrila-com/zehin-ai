@@ -1,16 +1,18 @@
-import { createContext, type ReactNode, use, useEffect, useState } from "react"
+import { createContext, type ReactNode, use, useEffect, useRef, useState } from "react"
 import type { Message } from "../api"
 
-export type Quoted = { id: string; message: string; text: string; note: string }
+export type Quoted = { id: string; message: string; text: string; note: string; range: Range }
 
-type Selected = { message: string; text: string }
+export type Target = { message: string; text: string; range: Range; quote?: Quoted }
 
 type Draft = {
   reply: Message | null
   quotes: Quoted[]
-  selected: Selected | null
+  target: Target | null
   setReply: (message: Message | null) => void
-  addQuote: (message: Message, text: string) => void
+  open: (quote: Quoted) => void
+  close: () => void
+  addQuote: (target: Target, note: string) => void
   editQuote: (id: string, note: string) => void
   removeQuote: (id: string) => void
   clear: () => void
@@ -18,31 +20,75 @@ type Draft = {
 
 const Context = createContext<Draft | null>(null)
 
+const marks = "highlights" in CSS ? new Highlight() : null
+if (marks) CSS.highlights.set("quote", marks)
+
 export function DraftProvider({ children }: { children: ReactNode }) {
   const [reply, setReply] = useState<Message | null>(null)
   const [quotes, setQuotes] = useState<Quoted[]>([])
-  const [selected, setSelected] = useState<Selected | null>(null)
+  const [target, setTarget] = useState<Target | null>(null)
+  const messages = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    function read() {
-      const selection = document.getSelection()
-      const text = selection?.toString().trim()
-      const from = messageAt(selection?.anchorNode)
+    const ranges = [...quotes.map((quote) => quote.range), ...(target ? [target.range] : [])]
+    for (const range of ranges) marks?.add(range)
 
-      setSelected(text && from && from === messageAt(selection?.focusNode) ? { message: from, text } : null)
+    return () => {
+      for (const range of ranges) marks?.delete(range)
+    }
+  }, [quotes, target])
+
+  useEffect(() => {
+    const element = messages.current as HTMLDivElement
+
+    function select() {
+      setTimeout(() => {
+        const selection = document.getSelection()
+        const text = selection?.toString().trim()
+        const message = messageAt(selection?.anchorNode)
+
+        if (selection && text && message && message === messageAt(selection.focusNode)) {
+          setTarget({ message, text, range: selection.getRangeAt(0).cloneRange() })
+        }
+      })
     }
 
-    document.addEventListener("selectionchange", read)
-    return () => document.removeEventListener("selectionchange", read)
-  }, [])
+    function point(event: MouseEvent) {
+      if (!messageAt(event.target as Node) || !document.getSelection()?.isCollapsed) return
+
+      const quote = quotes.find((candidate) =>
+        [...candidate.range.getClientRects()].some(
+          (box) =>
+            event.clientX >= box.left &&
+            event.clientX <= box.right &&
+            event.clientY >= box.top &&
+            event.clientY <= box.bottom,
+        ),
+      )
+      if (quote) setTarget({ ...quote, quote })
+    }
+
+    element.addEventListener("pointerup", select)
+    element.addEventListener("click", point)
+
+    return () => {
+      element.removeEventListener("pointerup", select)
+      element.removeEventListener("click", point)
+    }
+  }, [quotes])
 
   const draft: Draft = {
     reply,
     quotes,
-    selected,
+    target,
     setReply,
-    addQuote: (message, text) =>
-      setQuotes((old) => [...old, { id: crypto.randomUUID(), message: message.id, text, note: "" }]),
+    open: (quote) => {
+      quote.range.startContainer.parentElement?.scrollIntoView({ block: "center", behavior: "smooth" })
+      setTarget({ ...quote, quote })
+    },
+    close: () => setTarget(null),
+    addQuote: ({ message, text, range }, note) =>
+      setQuotes((old) => [...old, { id: crypto.randomUUID(), message, text, note, range }]),
     editQuote: (id, note) => setQuotes((old) => old.map((quote) => (quote.id === id ? { ...quote, note } : quote))),
     removeQuote: (id) => setQuotes((old) => old.filter((quote) => quote.id !== id)),
     clear: () => {
@@ -51,7 +97,13 @@ export function DraftProvider({ children }: { children: ReactNode }) {
     },
   }
 
-  return <Context value={draft}>{children}</Context>
+  return (
+    <Context value={draft}>
+      <div ref={messages} className="contents">
+        {children}
+      </div>
+    </Context>
+  )
 }
 
 export function useDraft() {

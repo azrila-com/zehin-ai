@@ -22,6 +22,7 @@ const widths = {
   md: "max-w-md",
   xl: "max-w-xl",
   "2xl": "max-w-2xl",
+  "4xl": "max-w-4xl",
 }
 
 type ContentProps = Styled<typeof ContentPart> & { width?: keyof typeof widths }

@@ -11,8 +11,8 @@ import { statusDot, statuses, statusLabel } from "../status"
 import { formatTime } from "../time"
 import { Composer } from "./composer"
 import { DraftProvider } from "./draft"
+import { Files } from "./files"
 import { ThreadLine } from "./lines"
-import { Files } from "./message"
 import { Timeline } from "./timeline"
 
 export function ThreadList({ project }: { project: string }) {

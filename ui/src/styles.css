@@ -20,6 +20,10 @@
   --text-ui--line-height: 1.25rem;
 }
 
+::highlight(quote) {
+  background-color: color-mix(in oklab, var(--color-ink) 18%, transparent);
+}
+
 @layer components {
   .markdown {
     overflow-wrap: anywhere;

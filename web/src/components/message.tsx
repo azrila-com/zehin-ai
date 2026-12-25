@@ -1,19 +1,21 @@
 import { Button } from "@zehin/ui/button"
 import { Textarea } from "@zehin/ui/textarea"
 import { Tooltip } from "@zehin/ui/tooltip"
-import { CornerUpLeft, FileText, Pencil, Quote as QuoteMark, Trash2 } from "lucide-react"
+import { CornerUpLeft, Pencil, Trash2 } from "lucide-react"
 import { useState } from "react"
-import { api, type File, type Message, messageOf } from "../api"
+import { api, type Message, messageOf } from "../api"
 import { useDraft } from "./draft"
+import { Files } from "./files"
 import { CopyButton, Markdown } from "./markdown"
 
 type Props = { project: string; message: Message; earlier: Message[] }
+
+const quoted = "line-clamp-2 border-edge border-l-2 pl-2 text-muted text-xs"
 
 export function MessageItem({ project, message, earlier }: Props) {
   const draft = useDraft()
   const [editing, setEditing] = useState(false)
   const mine = message.author === "owner"
-  const selected = draft.selected?.message === message.id ? draft.selected.text : ""
   const replied = earlier.find((other) => other.id === message.replyTo)
 
   return (
@@ -21,18 +23,25 @@ export function MessageItem({ project, message, earlier }: Props) {
       data-message={message.id}
       className={`group/message flex min-w-0 flex-col gap-1 ${mine ? "max-w-[85%] items-end self-end" : ""}`}
     >
-      {replied && <Reference label="Reply to" text={replied.body} />}
+      {replied && (
+        <p className={`${quoted} max-w-full`}>
+          <span className="font-medium">Reply to: </span>
+          {replied.body}
+        </p>
+      )}
+
       {message.quotes.map((quote) => (
-        <Reference key={quote.text + quote.note} label={quote.note || "Quote"} text={quote.text} />
+        <div key={quote.text + quote.note} className="flex max-w-full flex-col gap-0.5">
+          <p className={quoted}>{quote.text}</p>
+          {quote.note && <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{quote.note}</p>}
+        </div>
       ))}
 
-      {editing ? (
-        <EditBox project={project} message={message} onClose={() => setEditing(false)} />
-      ) : mine ? (
+      {editing && <EditBox project={project} message={message} onClose={() => setEditing(false)} />}
+      {!editing && mine && message.body && (
         <p className="whitespace-pre-wrap rounded-lg bg-hover px-3 py-1.5 [overflow-wrap:anywhere]">{message.body}</p>
-      ) : (
-        <Markdown text={message.body} />
       )}
+      {!editing && !mine && <Markdown text={message.body} />}
 
       {message.files.length > 0 && <Files project={project} files={message.files} />}
 
@@ -50,29 +59,8 @@ export function MessageItem({ project, message, earlier }: Props) {
             </Button>
           </Tooltip>
         </div>
-
-        {selected && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onMouseDown={(event) => event.preventDefault()}
-            onClick={() => draft.addQuote(message, selected)}
-          >
-            <QuoteMark aria-hidden="true" className="size-3.5" />
-            Quote
-          </Button>
-        )}
       </footer>
     </li>
-  )
-}
-
-function Reference({ label, text }: { label: string; text: string }) {
-  return (
-    <p className="line-clamp-2 max-w-full border-edge border-l-2 pl-2 text-muted text-xs">
-      <span className="font-medium">{label}: </span>
-      {text}
-    </p>
   )
 }
 
@@ -135,33 +123,5 @@ function EditBox({ project, message, onClose }: { project: string; message: Mess
         </Button>
       </div>
     </div>
-  )
-}
-
-export function Files({ project, files }: { project: string; files: File[] }) {
-  return (
-    <ul className="flex flex-wrap gap-1.5">
-      {files.map((file) => (
-        <li key={file.id}>
-          <a
-            href={`/api/projects/${project}/files/${file.id}/content`}
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-1.5 rounded-md border border-line px-2 py-1 hover:bg-hover"
-          >
-            {file.mediaType.startsWith("image/") ? (
-              <img
-                src={`/api/projects/${project}/files/${file.id}/content`}
-                alt=""
-                className="size-8 rounded object-cover"
-              />
-            ) : (
-              <FileText aria-hidden="true" className="size-4 text-muted" />
-            )}
-            <span className="max-w-48 truncate">{file.name}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
   )
 }

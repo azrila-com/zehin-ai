@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 	"uuid"
 
@@ -64,7 +65,7 @@ type sendMessageInput struct {
 	Message uuid.UUID `path:"message" doc:"Identifier that the client chooses. A repeated request stores nothing twice."`
 	Body    struct {
 		Thread   *uuid.UUID `json:"thread,omitempty" doc:"Thread that receives the message. Without it, the message goes to the coordinator."`
-		Body     string     `json:"body" minLength:"1" maxLength:"100000"`
+		Body     string     `json:"body" maxLength:"100000" doc:"Text of the message. It can be empty when the message has quotes."`
 		ReplyTo  *uuid.UUID `json:"replyTo,omitempty"`
 		Quotes   []Quote    `json:"quotes,omitempty" maxItems:"50"`
 		Mentions []Mention  `json:"mentions,omitempty" maxItems:"50"`
@@ -174,6 +175,10 @@ func (c *Core) sendMessage(ctx context.Context, in *sendMessageInput) (*struct{}
 		return nil, err
 	}
 
+	if strings.TrimSpace(in.Body.Body) == "" && len(in.Body.Quotes) == 0 {
+		return nil, huma.Error422UnprocessableEntity("Write a message.")
+	}
+
 	conv := conversation{project: in.Project, thread: in.Body.Thread}
 
 	var thread db.Thread
@@ -203,7 +208,12 @@ func (c *Core) sendMessage(ctx context.Context, in *sendMessageInput) (*struct{}
 	}
 
 	if conv.thread != nil {
-		c.leave(ctx, conversation{project: in.Project}, fmt.Sprintf("The owner wrote to thread %s directly:\n%s", quoted(thread), in.Body.Body))
+		message, err := c.queries.Message(ctx, in.Message)
+		if err != nil {
+			return nil, err
+		}
+
+		c.leave(ctx, conversation{project: in.Project}, fmt.Sprintf("The owner wrote to thread %s directly:\n%s", quoted(thread), c.render(ctx, message)))
 	}
 
 	c.changed(conv)

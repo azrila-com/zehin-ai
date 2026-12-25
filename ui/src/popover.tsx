@@ -1,0 +1,18 @@
+import { PopoverContent as ContentPart, Popover } from "@ui-sdk/react/popover"
+import { cn, type Styled } from "./cn"
+
+export { Popover }
+
+export function PopoverContent({ className, ...props }: Styled<typeof ContentPart>) {
+  return (
+    <ContentPart
+      sideOffset={6}
+      className={cn(
+        "rounded-lg border border-line bg-surface p-1.5 text-ink shadow-lg outline-none",
+        "transition-opacity duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
+        className,
+      )}
+      {...props}
+    />
+  )
+}

@@ -27,6 +27,7 @@ const groups = [
       ["c", "Write a message"],
       ["enter", "Send the message"],
       ["shift+enter", "Start a new line"],
+      ["mod+enter", "Send the answer to a selected part now"],
       ["mod+.", "Stop the step"],
       ["mod+i", "Open or close the side pane"],
     ],
