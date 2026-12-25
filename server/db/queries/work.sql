@@ -1,6 +1,6 @@
 -- name: CreateThread :one
-insert into threads (project_id, name, assignment, combination, environment, repositories, branch, secret)
-values ($1, $2, $3, $4, $5, $6, $7, $8)
+insert into threads (project_id, name, assignment, provider, model, effort, environment, repositories, branch, secret)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
 returning *;
 
 -- name: ThreadBySecret :one
@@ -39,8 +39,8 @@ select
         select from steps where steps.thread_id = $1 and steps.state = 'running'
     ) as working;
 
--- name: SetThreadCombination :exec
-update threads set combination = $2 where id = $1;
+-- name: SetThreadModel :exec
+update threads set provider = $2, model = $3, effort = $4 where id = $1;
 
 -- name: SetThreadWaiting :exec
 update threads set waiting_on = $2, waiting_until = $3 where id = $1;

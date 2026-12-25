@@ -1,8 +1,3 @@
--- name: ProjectsWithCombination :many
-select name from projects
-where coordinator_combination = $1 or thread_combination = $1
-order by name;
-
 -- name: Projects :many
 select * from projects order by created_at;
 
@@ -10,8 +5,12 @@ select * from projects order by created_at;
 select * from projects where id = $1;
 
 -- name: CreateProject :one
-insert into projects (name, coordinator_combination, thread_combination)
-values ($1, $2, $3)
+insert into projects (
+    name,
+    coordinator_provider, coordinator_model, coordinator_effort,
+    thread_provider, thread_model, thread_effort
+)
+values ($1, $2, $3, $4, $5, $6, $7)
 returning *;
 
 -- name: RenameProject :exec
@@ -42,7 +41,10 @@ update projects set restoring = false where id = $1;
 delete from projects where id = $1 and name = $2;
 
 -- name: SetProjectModels :exec
-update projects set coordinator_combination = $2, thread_combination = $3 where id = $1;
+update projects
+set coordinator_provider = $2, coordinator_model = $3, coordinator_effort = $4,
+    thread_provider = $5, thread_model = $6, thread_effort = $7
+where id = $1;
 
 -- name: SetProjectGoal :exec
 update projects set goal = $2 where id = $1;

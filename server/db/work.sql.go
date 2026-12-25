@@ -70,16 +70,18 @@ func (q *Queries) ChatSteps(ctx context.Context, projectID uuid.UUID) ([]Step, e
 }
 
 const createThread = `-- name: CreateThread :one
-insert into threads (project_id, name, assignment, combination, environment, repositories, branch, secret)
-values ($1, $2, $3, $4, $5, $6, $7, $8)
-returning id, seq, project_id, name, assignment, combination, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at
+insert into threads (project_id, name, assignment, provider, model, effort, environment, repositories, branch, secret)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+returning id, seq, project_id, name, assignment, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at, provider, model, effort
 `
 
 type CreateThreadParams struct {
 	ProjectID    uuid.UUID
 	Name         string
 	Assignment   string
-	Combination  *uuid.UUID
+	Provider     *string
+	Model        *string
+	Effort       *string
 	Environment  bool
 	Repositories json.RawMessage
 	Branch       string
@@ -91,7 +93,9 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (Thr
 		arg.ProjectID,
 		arg.Name,
 		arg.Assignment,
-		arg.Combination,
+		arg.Provider,
+		arg.Model,
+		arg.Effort,
 		arg.Environment,
 		arg.Repositories,
 		arg.Branch,
@@ -104,7 +108,6 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (Thr
 		&i.ProjectID,
 		&i.Name,
 		&i.Assignment,
-		&i.Combination,
 		&i.Environment,
 		&i.WaitingOn,
 		&i.WaitingUntil,
@@ -116,6 +119,9 @@ func (q *Queries) CreateThread(ctx context.Context, arg CreateThreadParams) (Thr
 		&i.LastProvider,
 		&i.ResolvedAt,
 		&i.CreatedAt,
+		&i.Provider,
+		&i.Model,
+		&i.Effort,
 	)
 	return i, err
 }
@@ -148,7 +154,7 @@ func (q *Queries) EndStep(ctx context.Context, arg EndStepParams) error {
 }
 
 const environmentThreads = `-- name: EnvironmentThreads :many
-select id, seq, project_id, name, assignment, combination, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at from threads where project_id = $1 and environment
+select id, seq, project_id, name, assignment, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at, provider, model, effort from threads where project_id = $1 and environment
 `
 
 func (q *Queries) EnvironmentThreads(ctx context.Context, projectID uuid.UUID) ([]Thread, error) {
@@ -166,7 +172,6 @@ func (q *Queries) EnvironmentThreads(ctx context.Context, projectID uuid.UUID) (
 			&i.ProjectID,
 			&i.Name,
 			&i.Assignment,
-			&i.Combination,
 			&i.Environment,
 			&i.WaitingOn,
 			&i.WaitingUntil,
@@ -178,6 +183,9 @@ func (q *Queries) EnvironmentThreads(ctx context.Context, projectID uuid.UUID) (
 			&i.LastProvider,
 			&i.ResolvedAt,
 			&i.CreatedAt,
+			&i.Provider,
+			&i.Model,
+			&i.Effort,
 		); err != nil {
 			return nil, err
 		}
@@ -375,7 +383,7 @@ func (q *Queries) ProjectStep(ctx context.Context, arg ProjectStepParams) (Step,
 }
 
 const projectThread = `-- name: ProjectThread :one
-select id, seq, project_id, name, assignment, combination, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at from threads where project_id = $1 and id = $2
+select id, seq, project_id, name, assignment, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at, provider, model, effort from threads where project_id = $1 and id = $2
 `
 
 type ProjectThreadParams struct {
@@ -392,7 +400,6 @@ func (q *Queries) ProjectThread(ctx context.Context, arg ProjectThreadParams) (T
 		&i.ProjectID,
 		&i.Name,
 		&i.Assignment,
-		&i.Combination,
 		&i.Environment,
 		&i.WaitingOn,
 		&i.WaitingUntil,
@@ -404,6 +411,9 @@ func (q *Queries) ProjectThread(ctx context.Context, arg ProjectThreadParams) (T
 		&i.LastProvider,
 		&i.ResolvedAt,
 		&i.CreatedAt,
+		&i.Provider,
+		&i.Model,
+		&i.Effort,
 	)
 	return i, err
 }
@@ -645,17 +655,24 @@ func (q *Queries) SetStepContext(ctx context.Context, arg SetStepContextParams) 
 	return err
 }
 
-const setThreadCombination = `-- name: SetThreadCombination :exec
-update threads set combination = $2 where id = $1
+const setThreadModel = `-- name: SetThreadModel :exec
+update threads set provider = $2, model = $3, effort = $4 where id = $1
 `
 
-type SetThreadCombinationParams struct {
-	ID          uuid.UUID
-	Combination *uuid.UUID
+type SetThreadModelParams struct {
+	ID       uuid.UUID
+	Provider *string
+	Model    *string
+	Effort   *string
 }
 
-func (q *Queries) SetThreadCombination(ctx context.Context, arg SetThreadCombinationParams) error {
-	_, err := q.db.Exec(ctx, setThreadCombination, arg.ID, arg.Combination)
+func (q *Queries) SetThreadModel(ctx context.Context, arg SetThreadModelParams) error {
+	_, err := q.db.Exec(ctx, setThreadModel,
+		arg.ID,
+		arg.Provider,
+		arg.Model,
+		arg.Effort,
+	)
 	return err
 }
 
@@ -758,7 +775,7 @@ func (q *Queries) StartStep(ctx context.Context, arg StartStepParams) (Step, err
 }
 
 const thread = `-- name: Thread :one
-select id, seq, project_id, name, assignment, combination, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at from threads where id = $1
+select id, seq, project_id, name, assignment, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at, provider, model, effort from threads where id = $1
 `
 
 func (q *Queries) Thread(ctx context.Context, id uuid.UUID) (Thread, error) {
@@ -770,7 +787,6 @@ func (q *Queries) Thread(ctx context.Context, id uuid.UUID) (Thread, error) {
 		&i.ProjectID,
 		&i.Name,
 		&i.Assignment,
-		&i.Combination,
 		&i.Environment,
 		&i.WaitingOn,
 		&i.WaitingUntil,
@@ -782,12 +798,15 @@ func (q *Queries) Thread(ctx context.Context, id uuid.UUID) (Thread, error) {
 		&i.LastProvider,
 		&i.ResolvedAt,
 		&i.CreatedAt,
+		&i.Provider,
+		&i.Model,
+		&i.Effort,
 	)
 	return i, err
 }
 
 const threadBySecret = `-- name: ThreadBySecret :one
-select id, seq, project_id, name, assignment, combination, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at from threads where secret = $1 and secret <> ''
+select id, seq, project_id, name, assignment, environment, waiting_on, waiting_until, repositories, branch, secret, claude_session, codex_session, last_provider, resolved_at, created_at, provider, model, effort from threads where secret = $1 and secret <> ''
 `
 
 func (q *Queries) ThreadBySecret(ctx context.Context, secret string) (Thread, error) {
@@ -799,7 +818,6 @@ func (q *Queries) ThreadBySecret(ctx context.Context, secret string) (Thread, er
 		&i.ProjectID,
 		&i.Name,
 		&i.Assignment,
-		&i.Combination,
 		&i.Environment,
 		&i.WaitingOn,
 		&i.WaitingUntil,
@@ -811,6 +829,9 @@ func (q *Queries) ThreadBySecret(ctx context.Context, secret string) (Thread, er
 		&i.LastProvider,
 		&i.ResolvedAt,
 		&i.CreatedAt,
+		&i.Provider,
+		&i.Model,
+		&i.Effort,
 	)
 	return i, err
 }
@@ -920,7 +941,7 @@ func (q *Queries) ThreadSteps(ctx context.Context, threadID *uuid.UUID) ([]Step,
 }
 
 const threads = `-- name: Threads :many
-select threads.id, threads.seq, threads.project_id, threads.name, threads.assignment, threads.combination, threads.environment, threads.waiting_on, threads.waiting_until, threads.repositories, threads.branch, threads.secret, threads.claude_session, threads.codex_session, threads.last_provider, threads.resolved_at, threads.created_at,
+select threads.id, threads.seq, threads.project_id, threads.name, threads.assignment, threads.environment, threads.waiting_on, threads.waiting_until, threads.repositories, threads.branch, threads.secret, threads.claude_session, threads.codex_session, threads.last_provider, threads.resolved_at, threads.created_at, threads.provider, threads.model, threads.effort,
     exists (
         select from requests where requests.thread_id = threads.id and requests.state in ('open', 'chosen')
     ) as waiting,
@@ -953,7 +974,6 @@ func (q *Queries) Threads(ctx context.Context, projectID uuid.UUID) ([]ThreadsRo
 			&i.Thread.ProjectID,
 			&i.Thread.Name,
 			&i.Thread.Assignment,
-			&i.Thread.Combination,
 			&i.Thread.Environment,
 			&i.Thread.WaitingOn,
 			&i.Thread.WaitingUntil,
@@ -965,6 +985,9 @@ func (q *Queries) Threads(ctx context.Context, projectID uuid.UUID) ([]ThreadsRo
 			&i.Thread.LastProvider,
 			&i.Thread.ResolvedAt,
 			&i.Thread.CreatedAt,
+			&i.Thread.Provider,
+			&i.Thread.Model,
+			&i.Thread.Effort,
 			&i.Waiting,
 			&i.Working,
 		); err != nil {

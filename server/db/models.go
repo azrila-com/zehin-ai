@@ -29,14 +29,6 @@ type Allowlist struct {
 	CreatedAt time.Time
 }
 
-type Combination struct {
-	ID        uuid.UUID
-	Provider  string
-	Model     string
-	Effort    string
-	CreatedAt time.Time
-}
-
 type Delivery struct {
 	AccountID uuid.UUID
 	Delivery  string
@@ -121,26 +113,30 @@ type Owner struct {
 }
 
 type Project struct {
-	ID                     uuid.UUID
-	Name                   string
-	CoordinatorCombination uuid.UUID
-	ThreadCombination      *uuid.UUID
-	Goal                   string
-	ClaudeSession          *string
-	CodexSession           *string
-	LastProvider           *string
-	ArchivedAt             *time.Time
-	Restoring              bool
-	NotifyRequests         bool
-	NotifyProblems         bool
-	NotifyResolved         bool
-	Network                string
-	Domains                []string
-	Variables              string
-	Setup                  string
-	Rebuilds               int32
-	Cache                  string
-	CreatedAt              time.Time
+	ID                  uuid.UUID
+	Name                string
+	Goal                string
+	ClaudeSession       *string
+	CodexSession        *string
+	LastProvider        *string
+	ArchivedAt          *time.Time
+	Restoring           bool
+	NotifyRequests      bool
+	NotifyProblems      bool
+	NotifyResolved      bool
+	Network             string
+	Domains             []string
+	Variables           string
+	Setup               string
+	Rebuilds            int32
+	Cache               string
+	CreatedAt           time.Time
+	CoordinatorProvider string
+	CoordinatorModel    string
+	CoordinatorEffort   string
+	ThreadProvider      *string
+	ThreadModel         *string
+	ThreadEffort        *string
 }
 
 type ProjectAccount struct {
@@ -245,7 +241,6 @@ type Thread struct {
 	ProjectID     uuid.UUID
 	Name          string
 	Assignment    string
-	Combination   *uuid.UUID
 	Environment   bool
 	WaitingOn     *string
 	WaitingUntil  *time.Time
@@ -257,6 +252,9 @@ type Thread struct {
 	LastProvider  *string
 	ResolvedAt    *time.Time
 	CreatedAt     time.Time
+	Provider      *string
+	Model         *string
+	Effort        *string
 }
 
 type Vapid struct {

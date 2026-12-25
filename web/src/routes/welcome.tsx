@@ -4,9 +4,7 @@ import { Button } from "@zehin/ui/button"
 import { Stepper, StepperList, StepperPanel, StepperStep } from "@zehin/ui/stepper"
 import type { ReactNode } from "react"
 import { push } from "../alerts"
-import { accounts, api, combinations, connectors, isSignedOut, providers, session, type Wizard } from "../api"
-import { CombinationForm } from "../components/combination-form"
-import { CombinationList } from "../components/combination-list"
+import { accounts, api, connectors, isSignedOut, providers, session, type Wizard } from "../api"
 import { DeviceAlerts } from "../components/device-alerts"
 import { Directory } from "../components/directory"
 import { ProjectForm } from "../components/project-form"
@@ -15,7 +13,6 @@ import { useEvents } from "../events"
 
 const steps: { name: Wizard; label: string }[] = [
   { name: "providers", label: "Providers" },
-  { name: "combinations", label: "Combinations" },
   { name: "connectors", label: "Connectors" },
   { name: "notifications", label: "Notifications" },
   { name: "project", label: "Project" },
@@ -33,7 +30,6 @@ export const Route = createFileRoute("/welcome")({
   loader: ({ context }) =>
     Promise.all([
       context.queryClient.query({ ...providers, staleTime: "static" }),
-      context.queryClient.query({ ...combinations, staleTime: "static" }),
       context.queryClient.query({ ...connectors, staleTime: "static" }),
       context.queryClient.query({ ...accounts, staleTime: "static" }),
       context.queryClient.query({ ...push, staleTime: "static" }),
@@ -93,17 +89,7 @@ function Welcome() {
             ))}
           </div>
 
-          <Next hint={ready ? undefined : "Sign in to one provider to continue."} onClick={() => go("combinations")} />
-        </Step>
-
-        <Step
-          name="combinations"
-          title="Model combinations"
-          text="A combination is a provider, a model and an effort level, saved together. Each signed-in provider has one. You can add more now or later."
-        >
-          <CombinationList />
-          <CombinationForm />
-          <Next onClick={() => go("connectors")} />
+          <Next hint={ready ? undefined : "Sign in to one provider to continue."} onClick={() => go("connectors")} />
         </Step>
 
         <Step

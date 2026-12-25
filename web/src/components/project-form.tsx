@@ -3,22 +3,24 @@ import { Button } from "@zehin/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@zehin/ui/field"
 import { Input } from "@zehin/ui/input"
 import { type FormEvent, useState } from "react"
-import { api, combinations, type Project } from "../api"
-import { auto, CombinationSelect } from "./combination-select"
+import { api, type Choice, type Project, providers } from "../api"
+import { ModelSelect } from "./model-select"
 
 export function ProjectForm({ onCreated }: { onCreated: (project: Project) => void }) {
-  const { data } = useSuspenseQuery(combinations)
-  const [coordinator, setCoordinator] = useState<string | null>(data[0]?.id ?? null)
-  const [threads, setThreads] = useState<string | null>(data[0]?.id ?? null)
+  const { data } = useSuspenseQuery(providers)
+  const start = data.find((provider) => provider.signedIn)?.default ?? null
+
+  const [coordinator, setCoordinator] = useState<Choice | null>(start)
+  const [threads, setThreads] = useState<Choice | null>(start)
   const create = api.useMutation("post", "/api/projects", { onSuccess: onCreated })
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     const name = String(new FormData(event.currentTarget).get("name"))
-    if (!coordinator || !threads) return
+    if (!coordinator) return
 
-    create.mutate({ body: { name, coordinator, threads: threads === auto ? null : threads } })
+    create.mutate({ body: { name, coordinator, threads } })
   }
 
   return (
@@ -31,14 +33,14 @@ export function ProjectForm({ onCreated }: { onCreated: (project: Project) => vo
 
       <Field>
         <FieldLabel>Coordinator</FieldLabel>
-        <CombinationSelect value={coordinator} onChange={setCoordinator} />
-        <FieldDescription>The combination for the main conversation.</FieldDescription>
+        <ModelSelect value={coordinator} onChange={(choice) => choice && setCoordinator(choice)} />
+        <FieldDescription>The model for the main conversation.</FieldDescription>
       </Field>
 
       <Field>
         <FieldLabel>Threads</FieldLabel>
-        <CombinationSelect value={threads} onChange={setThreads} withAuto />
-        <FieldDescription>The combination for the work that the coordinator delegates.</FieldDescription>
+        <ModelSelect withAuto value={threads} onChange={setThreads} />
+        <FieldDescription>The model for the work that the coordinator delegates.</FieldDescription>
       </Field>
 
       {create.error && <p className="text-danger">{create.error.detail}</p>}
@@ -47,7 +49,7 @@ export function ProjectForm({ onCreated }: { onCreated: (project: Project) => vo
         type="submit"
         variant="primary"
         className="self-start"
-        disabled={create.isPending || !coordinator || !threads}
+        disabled={create.isPending || !coordinator}
         focusableWhenDisabled
       >
         Create project

@@ -60,25 +60,39 @@ func (q *Queries) ChatMessages(ctx context.Context, projectID uuid.UUID) ([]Mess
 }
 
 const createProject = `-- name: CreateProject :one
-insert into projects (name, coordinator_combination, thread_combination)
-values ($1, $2, $3)
-returning id, name, coordinator_combination, thread_combination, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at
+insert into projects (
+    name,
+    coordinator_provider, coordinator_model, coordinator_effort,
+    thread_provider, thread_model, thread_effort
+)
+values ($1, $2, $3, $4, $5, $6, $7)
+returning id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort
 `
 
 type CreateProjectParams struct {
-	Name                   string
-	CoordinatorCombination uuid.UUID
-	ThreadCombination      *uuid.UUID
+	Name                string
+	CoordinatorProvider string
+	CoordinatorModel    string
+	CoordinatorEffort   string
+	ThreadProvider      *string
+	ThreadModel         *string
+	ThreadEffort        *string
 }
 
 func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error) {
-	row := q.db.QueryRow(ctx, createProject, arg.Name, arg.CoordinatorCombination, arg.ThreadCombination)
+	row := q.db.QueryRow(ctx, createProject,
+		arg.Name,
+		arg.CoordinatorProvider,
+		arg.CoordinatorModel,
+		arg.CoordinatorEffort,
+		arg.ThreadProvider,
+		arg.ThreadModel,
+		arg.ThreadEffort,
+	)
 	var i Project
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.CoordinatorCombination,
-		&i.ThreadCombination,
 		&i.Goal,
 		&i.ClaudeSession,
 		&i.CodexSession,
@@ -95,6 +109,12 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.Rebuilds,
 		&i.Cache,
 		&i.CreatedAt,
+		&i.CoordinatorProvider,
+		&i.CoordinatorModel,
+		&i.CoordinatorEffort,
+		&i.ThreadProvider,
+		&i.ThreadModel,
+		&i.ThreadEffort,
 	)
 	return i, err
 }
@@ -171,7 +191,7 @@ func (q *Queries) Message(ctx context.Context, id uuid.UUID) (Message, error) {
 }
 
 const project = `-- name: Project :one
-select id, name, coordinator_combination, thread_combination, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at from projects where id = $1
+select id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort from projects where id = $1
 `
 
 func (q *Queries) Project(ctx context.Context, id uuid.UUID) (Project, error) {
@@ -180,8 +200,6 @@ func (q *Queries) Project(ctx context.Context, id uuid.UUID) (Project, error) {
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
-		&i.CoordinatorCombination,
-		&i.ThreadCombination,
 		&i.Goal,
 		&i.ClaudeSession,
 		&i.CodexSession,
@@ -198,12 +216,18 @@ func (q *Queries) Project(ctx context.Context, id uuid.UUID) (Project, error) {
 		&i.Rebuilds,
 		&i.Cache,
 		&i.CreatedAt,
+		&i.CoordinatorProvider,
+		&i.CoordinatorModel,
+		&i.CoordinatorEffort,
+		&i.ThreadProvider,
+		&i.ThreadModel,
+		&i.ThreadEffort,
 	)
 	return i, err
 }
 
 const projects = `-- name: Projects :many
-select id, name, coordinator_combination, thread_combination, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at from projects order by created_at
+select id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort from projects order by created_at
 `
 
 func (q *Queries) Projects(ctx context.Context) ([]Project, error) {
@@ -218,8 +242,6 @@ func (q *Queries) Projects(ctx context.Context) ([]Project, error) {
 		if err := rows.Scan(
 			&i.ID,
 			&i.Name,
-			&i.CoordinatorCombination,
-			&i.ThreadCombination,
 			&i.Goal,
 			&i.ClaudeSession,
 			&i.CodexSession,
@@ -236,36 +258,16 @@ func (q *Queries) Projects(ctx context.Context) ([]Project, error) {
 			&i.Rebuilds,
 			&i.Cache,
 			&i.CreatedAt,
+			&i.CoordinatorProvider,
+			&i.CoordinatorModel,
+			&i.CoordinatorEffort,
+			&i.ThreadProvider,
+			&i.ThreadModel,
+			&i.ThreadEffort,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const projectsWithCombination = `-- name: ProjectsWithCombination :many
-select name from projects
-where coordinator_combination = $1 or thread_combination = $1
-order by name
-`
-
-func (q *Queries) ProjectsWithCombination(ctx context.Context, coordinatorCombination uuid.UUID) ([]string, error) {
-	rows, err := q.db.Query(ctx, projectsWithCombination, coordinatorCombination)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []string{}
-	for rows.Next() {
-		var name string
-		if err := rows.Scan(&name); err != nil {
-			return nil, err
-		}
-		items = append(items, name)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -393,17 +395,32 @@ func (q *Queries) SetProjectGoal(ctx context.Context, arg SetProjectGoalParams) 
 }
 
 const setProjectModels = `-- name: SetProjectModels :exec
-update projects set coordinator_combination = $2, thread_combination = $3 where id = $1
+update projects
+set coordinator_provider = $2, coordinator_model = $3, coordinator_effort = $4,
+    thread_provider = $5, thread_model = $6, thread_effort = $7
+where id = $1
 `
 
 type SetProjectModelsParams struct {
-	ID                     uuid.UUID
-	CoordinatorCombination uuid.UUID
-	ThreadCombination      *uuid.UUID
+	ID                  uuid.UUID
+	CoordinatorProvider string
+	CoordinatorModel    string
+	CoordinatorEffort   string
+	ThreadProvider      *string
+	ThreadModel         *string
+	ThreadEffort        *string
 }
 
 func (q *Queries) SetProjectModels(ctx context.Context, arg SetProjectModelsParams) error {
-	_, err := q.db.Exec(ctx, setProjectModels, arg.ID, arg.CoordinatorCombination, arg.ThreadCombination)
+	_, err := q.db.Exec(ctx, setProjectModels,
+		arg.ID,
+		arg.CoordinatorProvider,
+		arg.CoordinatorModel,
+		arg.CoordinatorEffort,
+		arg.ThreadProvider,
+		arg.ThreadModel,
+		arg.ThreadEffort,
+	)
 	return err
 }
 

@@ -20,7 +20,6 @@ import { Route as AuthSignInRouteImport } from './routes/_auth/sign-in'
 import { Route as AppProjectsIndexRouteImport } from './routes/_app/projects/index'
 import { Route as AppProjectsProjectRouteImport } from './routes/_app/projects/$project'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
-import { Route as AppSettingsCombinationsRouteImport } from './routes/_app/settings/combinations'
 import { Route as AppSettingsConnectorsRouteImport } from './routes/_app/settings/connectors'
 import { Route as AppSettingsDevicesRouteImport } from './routes/_app/settings/devices'
 import { Route as AppSettingsProfileRouteImport } from './routes/_app/settings/profile'
@@ -87,11 +86,6 @@ const AppProjectsProjectRoute = AppProjectsProjectRouteImport.update({
 const AppSettingsIndexRoute = AppSettingsIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => AppSettingsRoute,
-} as any)
-const AppSettingsCombinationsRoute = AppSettingsCombinationsRouteImport.update({
-  id: '/combinations',
-  path: '/combinations',
   getParentRoute: () => AppSettingsRoute,
 } as any)
 const AppSettingsConnectorsRoute = AppSettingsConnectorsRouteImport.update({
@@ -181,7 +175,6 @@ export interface FileRoutesByFullPath {
   '/setup': typeof AuthSetupRoute
   '/sign-in': typeof AuthSignInRoute
   '/projects/$project': typeof AppProjectsProjectRouteWithChildren
-  '/settings/combinations': typeof AppSettingsCombinationsRoute
   '/settings/connectors': typeof AppSettingsConnectorsRoute
   '/settings/devices': typeof AppSettingsDevicesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
@@ -205,7 +198,6 @@ export interface FileRoutesByTo {
   '/inbox': typeof AppInboxRoute
   '/setup': typeof AuthSetupRoute
   '/sign-in': typeof AuthSignInRoute
-  '/settings/combinations': typeof AppSettingsCombinationsRoute
   '/settings/connectors': typeof AppSettingsConnectorsRoute
   '/settings/devices': typeof AppSettingsDevicesRoute
   '/settings/profile': typeof AppSettingsProfileRoute
@@ -233,7 +225,6 @@ export interface FileRoutesById {
   '/_auth/sign-in': typeof AuthSignInRoute
   '/_app/': typeof AppIndexRoute
   '/_app/projects/$project': typeof AppProjectsProjectRouteWithChildren
-  '/_app/settings/combinations': typeof AppSettingsCombinationsRoute
   '/_app/settings/connectors': typeof AppSettingsConnectorsRoute
   '/_app/settings/devices': typeof AppSettingsDevicesRoute
   '/_app/settings/profile': typeof AppSettingsProfileRoute
@@ -261,7 +252,6 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/projects/$project'
-    | '/settings/combinations'
     | '/settings/connectors'
     | '/settings/devices'
     | '/settings/profile'
@@ -285,7 +275,6 @@ export interface FileRouteTypes {
     | '/inbox'
     | '/setup'
     | '/sign-in'
-    | '/settings/combinations'
     | '/settings/connectors'
     | '/settings/devices'
     | '/settings/profile'
@@ -312,7 +301,6 @@ export interface FileRouteTypes {
     | '/_auth/sign-in'
     | '/_app/'
     | '/_app/projects/$project'
-    | '/_app/settings/combinations'
     | '/_app/settings/connectors'
     | '/_app/settings/devices'
     | '/_app/settings/profile'
@@ -414,13 +402,6 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof AppSettingsIndexRouteImport
-      parentRoute: typeof AppSettingsRoute
-    }
-    '/_app/settings/combinations': {
-      id: '/_app/settings/combinations'
-      path: '/combinations'
-      fullPath: '/settings/combinations'
-      preLoaderRoute: typeof AppSettingsCombinationsRouteImport
       parentRoute: typeof AppSettingsRoute
     }
     '/_app/settings/connectors': {
@@ -525,7 +506,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppSettingsRouteChildren {
-  AppSettingsCombinationsRoute: typeof AppSettingsCombinationsRoute
   AppSettingsConnectorsRoute: typeof AppSettingsConnectorsRoute
   AppSettingsDevicesRoute: typeof AppSettingsDevicesRoute
   AppSettingsProfileRoute: typeof AppSettingsProfileRoute
@@ -535,7 +515,6 @@ interface AppSettingsRouteChildren {
 }
 
 const AppSettingsRouteChildren: AppSettingsRouteChildren = {
-  AppSettingsCombinationsRoute: AppSettingsCombinationsRoute,
   AppSettingsConnectorsRoute: AppSettingsConnectorsRoute,
   AppSettingsDevicesRoute: AppSettingsDevicesRoute,
   AppSettingsProfileRoute: AppSettingsProfileRoute,

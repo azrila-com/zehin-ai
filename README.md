@@ -15,7 +15,7 @@ The server needs:
 curl -fsSL https://github.com/azrila-com/zehin-ai/releases/latest/download/install.sh | sudo bash -s -- zehin.example.com
 ```
 
-The command installs [Sysbox](https://github.com/nestybox/sysbox), starts the stack in `/opt/zehin` and prints a setup link. The link works one time. Open it and set the owner password. A wizard then prepares the server: providers, model combinations, connectors, notifications and the first project.
+The command installs [Sysbox](https://github.com/nestybox/sysbox), starts the stack in `/opt/zehin` and prints a setup link. The link works one time. Open it and set the owner password. A wizard then prepares the server: providers, connectors, notifications and the first project.
 
 Run the same command again to update. Projects, sign-ins and settings stay.
 

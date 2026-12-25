@@ -60,7 +60,7 @@ function Running({ step }: { step: Step }) {
       {text && <Markdown text={text} />}
       <p className={line} aria-live="polite">
         <span aria-hidden="true" className="size-1.5 shrink-0 animate-pulse rounded-full bg-ink" />
-        Working with {step.combination}
+        Working with {step.model}
       </p>
     </li>
   )
@@ -86,7 +86,7 @@ function Details({ project, step }: { project: string; step: string }) {
   return (
     <div className="flex flex-col gap-3 border-line border-l pl-3 text-xs">
       <p className="text-muted">
-        {data.combination} · {formatTime(data.startedAt)}
+        {data.model} · {formatTime(data.startedAt)}
       </p>
 
       {data.calls.map((call) => (

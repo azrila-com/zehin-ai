@@ -139,7 +139,7 @@ func coordinatorTools(c *Core) []tool {
 		{
 			name:        "start_thread",
 			description: "Start a thread for one piece of work. The thread works in its own context and reports back. Give it everything that it needs in the assignment, because it does not see Chat. A thread that must run a command, open an archive or change code needs an environment. Give repositories for work on code. Each one must be selected for the project.",
-			schema:      `{"type":"object","properties":{"name":{"type":"string","description":"Short name that the owner sees, for example Export error"},"assignment":{"type":"string","description":"The work, the expected outcome and the limits, for example draft only"},"environment":{"type":"boolean","description":"True when the work must run something"},"repositories":{"type":"array","items":{"type":"string"},"description":"Repositories that the thread gets as fresh clones, for example owner/name"},"continue_thread":{"type":"string","description":"Id of an earlier code thread. The new thread continues from the branch that the server saved for it."},"combination":{"type":"string","description":"Id of a saved model combination. Use it only when the project lets you choose."}},"required":["name","assignment"]}`,
+			schema:      `{"type":"object","properties":{"name":{"type":"string","description":"Short name that the owner sees, for example Export error"},"assignment":{"type":"string","description":"The work, the expected outcome and the limits, for example draft only"},"environment":{"type":"boolean","description":"True when the work must run something"},"repositories":{"type":"array","items":{"type":"string"},"description":"Repositories that the thread gets as fresh clones, for example owner/name"},"continue_thread":{"type":"string","description":"Id of an earlier code thread. The new thread continues from the branch that the server saved for it."},"provider":{"type":"string","description":"Provider of a model from list_models. Give provider, model and effort only when the project lets you choose."},"model":{"type":"string","description":"Id of the model from list_models"},"effort":{"type":"string","description":"One effort level of the model from list_models"}},"required":["name","assignment"]}`,
 			call:        typed(c.startThread),
 		},
 		{
@@ -228,47 +228,51 @@ func coordinatorTools(c *Core) []tool {
 			}),
 		},
 		{
-			name:        "list_combinations",
-			description: "List the saved model combinations. When the project lets you choose, pick one of them for a thread.",
+			name:        "list_models",
+			description: "List the models of the signed-in providers with their effort levels. When the project lets you choose, pick one model and one effort level for a thread.",
 			schema:      `{"type":"object"}`,
 			call: typed(func(ctx context.Context, r *run, _ struct{}) (string, error) {
-				if r.project.ThreadCombination != nil {
-					return "The owner chose one combination for all threads of this project. You do not choose.", nil
+				if r.project.ThreadProvider != nil {
+					return "The owner chose one model for all threads of this project. You do not choose.", nil
 				}
 
-				combinations, err := c.queries.Combinations(ctx)
+				ready, err := c.providers.Ready(ctx)
 				if err != nil {
 					return "", err
 				}
 
 				var text strings.Builder
-				for _, combination := range combinations {
-					fmt.Fprintf(&text, "- %s, id %s\n", providers.Name(combination), combination.ID)
+				for _, provider := range ready {
+					for _, model := range provider.Models {
+						fmt.Fprintf(&text, "- %s · %s: provider %s, model %s, effort %s\n", provider.Label, model.Name, provider.Name, model.ID, strings.Join(model.Efforts, " or "))
+					}
 				}
 
 				return orNone(text.String()), nil
 			}),
 		},
 		{
-			name:        "set_thread_combination",
-			description: "Choose a saved model combination for the next steps of a thread. The running step finishes with its combination.",
-			schema:      `{"type":"object","properties":{"thread":{"type":"string"},"combination":{"type":"string"}},"required":["thread","combination"]}`,
+			name:        "set_thread_model",
+			description: "Choose a model and an effort level from list_models for the next steps of a thread. The running step finishes with its model.",
+			schema:      `{"type":"object","properties":{"thread":{"type":"string"},"provider":{"type":"string"},"model":{"type":"string"},"effort":{"type":"string"}},"required":["thread","provider","model","effort"]}`,
 			call: typed(func(ctx context.Context, r *run, arguments struct {
-				Thread      uuid.UUID `json:"thread"`
-				Combination string    `json:"combination"`
+				Thread uuid.UUID `json:"thread"`
+				providers.Choice
 			}) (string, error) {
 				thread, err := c.threadOf(ctx, r.project.ID, arguments.Thread)
 				if err != nil {
 					return "", err
 				}
 
-				combination, err := c.chosen(ctx, r.project, arguments.Combination)
-				if err != nil || combination == nil {
-					return "The owner chose one combination for all threads of this project. Nothing changed.", err
+				choice, err := c.chosen(ctx, r.project, arguments.Choice)
+				if err != nil || choice == nil {
+					return "The owner chose one model for all threads of this project. Nothing changed.", err
 				}
 
-				err = c.queries.SetThreadCombination(ctx, db.SetThreadCombinationParams{ID: thread.ID, Combination: combination})
-				return "The next step of the thread uses this combination.", err
+				provider, model, effort := columns(choice)
+
+				err = c.queries.SetThreadModel(ctx, db.SetThreadModelParams{ID: thread.ID, Provider: provider, Model: model, Effort: effort})
+				return "The next step of the thread uses this model.", err
 			}),
 		},
 		{
@@ -371,16 +375,19 @@ type startInput struct {
 	Name         string   `json:"name"`
 	Assignment   string   `json:"assignment"`
 	Environment  bool     `json:"environment"`
-	Combination  string   `json:"combination"`
 	Repositories []string `json:"repositories"`
 	Continue     string   `json:"continue_thread"`
+
+	providers.Choice
 }
 
 func (c *Core) startThread(ctx context.Context, r *run, in startInput) (string, error) {
-	combination, err := c.chosen(ctx, r.project, in.Combination)
+	choice, err := c.chosen(ctx, r.project, in.Choice)
 	if err != nil {
 		return "", err
 	}
+
+	provider, model, effort := columns(choice)
 
 	repositories, err := c.clones(ctx, r.project.ID, in.Repositories, in.Continue)
 	if err != nil {
@@ -391,7 +398,9 @@ func (c *Core) startThread(ctx context.Context, r *run, in startInput) (string, 
 		ProjectID:    r.project.ID,
 		Name:         strings.TrimSpace(in.Name),
 		Assignment:   in.Assignment,
-		Combination:  combination,
+		Provider:     provider,
+		Model:        model,
+		Effort:       effort,
 		Environment:  in.Environment || len(repositories) > 0,
 		Repositories: json.RawMessage("[]"),
 		Secret:       newToken(),
@@ -607,21 +616,22 @@ func (c *Core) readFile(ctx context.Context, r *run, raw json.RawMessage) (*mcp.
 	return say(string(content)), nil
 }
 
-func (c *Core) chosen(ctx context.Context, project db.Project, id string) (*uuid.UUID, error) {
-	if project.ThreadCombination != nil || id == "" {
+func (c *Core) chosen(ctx context.Context, project db.Project, choice providers.Choice) (*providers.Choice, error) {
+	if project.ThreadProvider != nil || choice == (providers.Choice{}) {
 		return nil, nil
 	}
 
-	combination, err := uuid.Parse(id)
+	ready, err := c.providers.Ready(ctx)
 	if err != nil {
-		return nil, errors.New("give the id of a saved combination from list_combinations")
+		return nil, err
 	}
 
-	if _, err := c.queries.Combination(ctx, combination); err != nil {
-		return nil, errors.New("no saved combination has this id. Use list_combinations and tell the owner when none fits")
+	signedIn := slices.ContainsFunc(ready, func(provider providers.Provider) bool { return provider.Name == choice.Provider })
+	if !signedIn || !choice.Known() {
+		return nil, errors.New("list_models has no model with this provider, model and effort. Use list_models")
 	}
 
-	return &combination, nil
+	return &choice, nil
 }
 
 func (c *Core) threadOf(ctx context.Context, project, id uuid.UUID) (db.Thread, error) {

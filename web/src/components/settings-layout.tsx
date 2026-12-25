@@ -5,7 +5,6 @@ export const sectionLink =
 
 export const settings = [
   { to: "/settings/providers", label: "Providers" },
-  { to: "/settings/combinations", label: "Model combinations" },
   { to: "/settings/connectors", label: "Connectors" },
   { to: "/settings/profile", label: "Profile" },
   { to: "/settings/devices", label: "Devices" },

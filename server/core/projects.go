@@ -10,18 +10,25 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/azrila-com/zehin-ai/server/db"
+	"github.com/azrila-com/zehin-ai/server/providers"
 )
 
 type Project struct {
-	ID          uuid.UUID  `json:"id"`
-	Name        string     `json:"name"`
-	Coordinator uuid.UUID  `json:"coordinator" doc:"Saved combination for the coordinator"`
-	Threads     *uuid.UUID `json:"threads" doc:"Saved combination for threads. Null lets the coordinator choose."`
-	Goal        string     `json:"goal"`
-	Archived    bool       `json:"archived"`
-	CreatedAt   time.Time  `json:"createdAt"`
+	ID          uuid.UUID        `json:"id"`
+	Name        string           `json:"name"`
+	Coordinator providers.Choice `json:"coordinator" doc:"Model and effort level of the coordinator"`
+	Threads     *ThreadChoice    `json:"threads" doc:"Model and effort level of threads. Null lets the coordinator choose."`
+	Goal        string           `json:"goal"`
+	Archived    bool             `json:"archived"`
+	CreatedAt   time.Time        `json:"createdAt"`
 
 	Notifications Notifications `json:"notifications"`
+}
+
+type ThreadChoice struct {
+	_ struct{} `nullable:"true"`
+
+	providers.Choice
 }
 
 type projectOutput struct {
@@ -34,9 +41,9 @@ type projectsOutput struct {
 
 type createProjectInput struct {
 	Body struct {
-		Name        string     `json:"name" minLength:"1" maxLength:"80"`
-		Coordinator uuid.UUID  `json:"coordinator"`
-		Threads     *uuid.UUID `json:"threads" doc:"Null lets the coordinator choose a saved combination for each piece of work."`
+		Name        string           `json:"name" minLength:"1" maxLength:"80"`
+		Coordinator providers.Choice `json:"coordinator"`
+		Threads     *ThreadChoice    `json:"threads" doc:"Null lets the coordinator choose a model for each piece of work."`
 	}
 }
 
@@ -50,8 +57,8 @@ type renameProjectInput struct {
 type projectModelsInput struct {
 	Project uuid.UUID `path:"project"`
 	Body    struct {
-		Coordinator uuid.UUID  `json:"coordinator"`
-		Threads     *uuid.UUID `json:"threads"`
+		Coordinator providers.Choice `json:"coordinator"`
+		Threads     *ThreadChoice    `json:"threads"`
 	}
 }
 
@@ -89,7 +96,7 @@ func (c *Core) registerProjects(api huma.API) {
 		OperationID:   "set-project-models",
 		Method:        http.MethodPut,
 		Path:          "/api/projects/{project}/models",
-		Summary:       "Choose the combination for the coordinator and the choice for threads",
+		Summary:       "Choose the model for the coordinator and the choice for threads",
 		DefaultStatus: http.StatusNoContent,
 	}, c.setProjectModels)
 }
@@ -109,14 +116,21 @@ func (c *Core) listProjects(ctx context.Context, _ *struct{}) (*projectsOutput, 
 }
 
 func (c *Core) createProject(ctx context.Context, in *createProjectInput) (*projectOutput, error) {
-	if err := c.checkModels(ctx, in.Body.Coordinator, in.Body.Threads); err != nil {
+	coordinator, threads := in.Body.Coordinator, in.Body.Threads.choice()
+	if err := checkModels(coordinator, threads); err != nil {
 		return nil, err
 	}
 
+	provider, model, effort := columns(threads)
+
 	project, err := c.queries.CreateProject(ctx, db.CreateProjectParams{
-		Name:                   strings.TrimSpace(in.Body.Name),
-		CoordinatorCombination: in.Body.Coordinator,
-		ThreadCombination:      in.Body.Threads,
+		Name:                strings.TrimSpace(in.Body.Name),
+		CoordinatorProvider: coordinator.Provider,
+		CoordinatorModel:    coordinator.Model,
+		CoordinatorEffort:   coordinator.Effort,
+		ThreadProvider:      provider,
+		ThreadModel:         model,
+		ThreadEffort:        effort,
 	})
 	if err != nil {
 		return nil, err
@@ -155,14 +169,21 @@ func (c *Core) setProjectModels(ctx context.Context, in *projectModelsInput) (*s
 	if _, err := c.project(ctx, in.Project); err != nil {
 		return nil, err
 	}
-	if err := c.checkModels(ctx, in.Body.Coordinator, in.Body.Threads); err != nil {
+	coordinator, threads := in.Body.Coordinator, in.Body.Threads.choice()
+	if err := checkModels(coordinator, threads); err != nil {
 		return nil, err
 	}
 
+	provider, model, effort := columns(threads)
+
 	err := c.queries.SetProjectModels(ctx, db.SetProjectModelsParams{
-		ID:                     in.Project,
-		CoordinatorCombination: in.Body.Coordinator,
-		ThreadCombination:      in.Body.Threads,
+		ID:                  in.Project,
+		CoordinatorProvider: coordinator.Provider,
+		CoordinatorModel:    coordinator.Model,
+		CoordinatorEffort:   coordinator.Effort,
+		ThreadProvider:      provider,
+		ThreadModel:         model,
+		ThreadEffort:        effort,
 	})
 	if err != nil {
 		return nil, err
@@ -172,28 +193,57 @@ func (c *Core) setProjectModels(ctx context.Context, in *projectModelsInput) (*s
 	return nil, nil
 }
 
-func (c *Core) checkModels(ctx context.Context, coordinator uuid.UUID, threads *uuid.UUID) error {
-	if _, err := c.combination(ctx, coordinator); err != nil {
-		return err
+func checkModels(coordinator providers.Choice, threads *providers.Choice) error {
+	if !coordinator.Known() || threads != nil && !threads.Known() {
+		return huma.Error422UnprocessableEntity("Choose a model and an effort level from the list.")
 	}
-	if threads == nil {
+
+	return nil
+}
+
+func (t *ThreadChoice) choice() *providers.Choice {
+	if t == nil {
 		return nil
 	}
 
-	_, err := c.combination(ctx, *threads)
-	return err
+	return &t.Choice
+}
+
+func columns(choice *providers.Choice) (provider, model, effort *string) {
+	if choice == nil {
+		return nil, nil, nil
+	}
+
+	return &choice.Provider, &choice.Model, &choice.Effort
+}
+
+func choiceOf(provider, model, effort *string) *providers.Choice {
+	if provider == nil {
+		return nil
+	}
+
+	return &providers.Choice{Provider: *provider, Model: *model, Effort: *effort}
+}
+
+func coordinatorOf(row db.Project) providers.Choice {
+	return providers.Choice{Provider: row.CoordinatorProvider, Model: row.CoordinatorModel, Effort: row.CoordinatorEffort}
 }
 
 func presentProject(row db.Project) Project {
-	return Project{
+	project := Project{
 		ID:          row.ID,
 		Name:        row.Name,
-		Coordinator: row.CoordinatorCombination,
-		Threads:     row.ThreadCombination,
+		Coordinator: coordinatorOf(row),
 		Goal:        row.Goal,
 		Archived:    row.ArchivedAt != nil,
 		CreatedAt:   row.CreatedAt,
 
 		Notifications: Notifications{Requests: row.NotifyRequests, Problems: row.NotifyProblems, Resolved: row.NotifyResolved},
 	}
+
+	if threads := choiceOf(row.ThreadProvider, row.ThreadModel, row.ThreadEffort); threads != nil {
+		project.Threads = &ThreadChoice{Choice: *threads}
+	}
+
+	return project
 }

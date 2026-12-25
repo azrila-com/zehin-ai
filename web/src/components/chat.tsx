@@ -2,9 +2,9 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { ScrollArea } from "@zehin/ui/scroll-area"
 import { Kbd } from "@zehin/ui/shortcuts"
 import { api, chat, projectOf, type Request } from "../api"
-import { CombinationSelect } from "./combination-select"
 import { Composer } from "./composer"
 import { DraftProvider } from "./draft"
+import { ModelSelect } from "./model-select"
 import { Timeline } from "./timeline"
 
 export function Chat({ project }: { project: string }) {
@@ -61,12 +61,12 @@ function CoordinatorModel({ project }: { project: string }) {
   const save = api.useMutation("put", "/api/projects/{project}/models")
 
   return (
-    <CombinationSelect
-      aria-label="Combination of the coordinator"
-      className="h-7 w-auto max-w-64 border-transparent bg-transparent text-muted text-xs hover:bg-hover pointer-coarse:h-9"
+    <ModelSelect
+      compact
+      aria-label="Model of the coordinator"
       value={data.coordinator}
       onChange={(coordinator) =>
-        save.mutate({ params: { path: { project } }, body: { coordinator, threads: data.threads } })
+        coordinator && save.mutate({ params: { path: { project } }, body: { coordinator, threads: data.threads } })
       }
     />
   )

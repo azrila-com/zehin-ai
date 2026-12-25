@@ -31,16 +31,3 @@ update providers set usage = $2, usage_at = now() where name = $1;
 -- name: SetProviderLimit :exec
 update providers set limited_until = $2 where name = $1;
 
--- name: Combinations :many
-select * from combinations order by provider, created_at;
-
--- name: Combination :one
-select * from combinations where id = $1;
-
--- name: CreateCombination :one
-insert into combinations (provider, model, effort) values ($1, $2, $3)
-on conflict (provider, model, effort) do update set provider = excluded.provider
-returning *;
-
--- name: DeleteCombination :exec
-delete from combinations where id = $1;

@@ -109,15 +109,6 @@ func (c *Core) project(ctx context.Context, id uuid.UUID) (db.Project, error) {
 	return project, err
 }
 
-func (c *Core) combination(ctx context.Context, id uuid.UUID) (db.Combination, error) {
-	combination, err := c.queries.Combination(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return combination, huma.Error422UnprocessableEntity("Choose a saved model combination.")
-	}
-
-	return combination, err
-}
-
 func path(project uuid.UUID, rest string) string {
 	return "/api/projects/" + project.String() + rest
 }

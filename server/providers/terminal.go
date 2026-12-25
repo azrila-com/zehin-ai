@@ -70,7 +70,7 @@ func (a *API) terminal(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if cli.hasSignIn(a.Home(cli.Name)) {
-		a.signedIn(context.Background(), cli)
+		a.events.Changed("/api/providers")
 	}
 
 	socket.Close(websocket.StatusNormalClosure, "")

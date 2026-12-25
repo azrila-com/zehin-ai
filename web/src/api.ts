@@ -6,7 +6,7 @@ type Schemas = components["schemas"]
 
 export type Device = Schemas["Device"]
 export type Provider = Schemas["Provider"]
-export type Combination = Schemas["Combination"]
+export type Choice = Schemas["Choice"]
 export type Project = Schemas["Project"]
 export type Message = Schemas["Message"]
 export type Mention = Schemas["Mention"]
@@ -32,7 +32,6 @@ export const api = createClient(createFetchClient<paths>())
 export const session = api.queryOptions("get", "/api/session")
 export const devices = api.queryOptions("get", "/api/devices")
 export const providers = api.queryOptions("get", "/api/providers")
-export const combinations = api.queryOptions("get", "/api/combinations")
 export const projects = api.queryOptions("get", "/api/projects")
 export const inbox = api.queryOptions("get", "/api/inbox")
 export const connectors = api.queryOptions("get", "/api/connectors")

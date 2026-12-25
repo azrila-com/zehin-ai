@@ -51,6 +51,7 @@ type Provider struct {
 	UsageAt      *time.Time `json:"usageAt"`
 	LimitedUntil *time.Time `json:"limitedUntil" doc:"Set while the provider is at its usage limit"`
 	Models       []Model    `json:"models" nullable:"false"`
+	Default      Choice     `json:"default" doc:"Model and effort level that a new project starts with"`
 }
 
 type providerName struct {
@@ -74,7 +75,7 @@ type providersOutput struct {
 
 type wizardInput struct {
 	Body struct {
-		Step string `json:"step" enum:"providers,combinations,connectors,notifications,project,done"`
+		Step string `json:"step" enum:"providers,connectors,notifications,project,done"`
 	}
 }
 
@@ -140,8 +141,6 @@ func (a *API) Register(api huma.API) {
 		Summary:       "Move the setup wizard to a step",
 		DefaultStatus: http.StatusNoContent,
 	}, a.setWizard)
-
-	a.registerCombinations(api)
 }
 
 func (a *API) list(ctx context.Context, _ *struct{}) (*providersOutput, error) {
@@ -193,7 +192,8 @@ func (a *API) setToken(ctx context.Context, in *secretInput) (*struct{}, error) 
 		return nil, err
 	}
 
-	return nil, a.signedIn(ctx, clis[in.Name])
+	a.events.Changed("/api/providers")
+	return nil, nil
 }
 
 func (a *API) setKey(ctx context.Context, in *secretInput) (*struct{}, error) {
@@ -204,7 +204,8 @@ func (a *API) setKey(ctx context.Context, in *secretInput) (*struct{}, error) {
 		return nil, err
 	}
 
-	return nil, a.signedIn(ctx, clis[in.Name])
+	a.events.Changed("/api/providers")
+	return nil, nil
 }
 
 func (a *API) signOut(ctx context.Context, in *providerName) (*struct{}, error) {
@@ -262,18 +263,6 @@ func (a *API) version(name, version string) string {
 	return filepath.Join(a.folder, name, version)
 }
 
-func (a *API) signedIn(ctx context.Context, cli *cli) error {
-	_, err := a.queries.CreateCombination(ctx, db.CreateCombinationParams{
-		Provider: cli.Name,
-		Model:    cli.model,
-		Effort:   cli.effort,
-	})
-
-	a.events.Changed("/api/providers")
-	a.events.Changed("/api/combinations")
-	return err
-}
-
 func (a *API) anySignedIn(ctx context.Context) (bool, error) {
 	for _, name := range order {
 		state, err := a.state(ctx, clis[name])
@@ -300,6 +289,7 @@ func (a *API) state(ctx context.Context, cli *cli) (Provider, error) {
 		UsageAt:      row.UsageAt,
 		LimitedUntil: row.LimitedUntil,
 		Models:       cli.Models,
+		Default:      Choice{Provider: cli.Name, Model: cli.model, Effort: cli.effort},
 	}
 
 	switch {

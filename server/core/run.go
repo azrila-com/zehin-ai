@@ -107,14 +107,11 @@ func (c *Core) start(ctx context.Context, conv conversation) error {
 		return err
 	}
 
-	combination, err := c.combinationFor(ctx, who)
-	if err != nil {
-		return err
-	}
+	choice := who.choice()
 
-	runner, limited, err := c.providers.Runner(ctx, combination.Provider)
+	runner, limited, err := c.providers.Runner(ctx, choice.Provider)
 	if errors.Is(err, providers.ErrNotReady) {
-		return c.askSignIn(ctx, who, combination.Provider)
+		return c.askSignIn(ctx, who, choice.Provider)
 	}
 	if err != nil {
 		return err
@@ -141,9 +138,9 @@ func (c *Core) start(ctx context.Context, conv conversation) error {
 		step, err = queries.StartStep(ctx, db.StartStepParams{
 			ProjectID: conv.project,
 			ThreadID:  conv.thread,
-			Provider:  combination.Provider,
-			Model:     combination.Model,
-			Effort:    combination.Effort,
+			Provider:  choice.Provider,
+			Model:     choice.Model,
+			Effort:    choice.Effort,
 			Attempt:   c.attempt(ctx, queries, conv),
 		})
 		if err != nil {
@@ -559,19 +556,20 @@ func (c *Core) subject(ctx context.Context, conv conversation) (subject, error) 
 	return who, nil
 }
 
-func (c *Core) combinationFor(ctx context.Context, who subject) (db.Combination, error) {
-	id := who.project.CoordinatorCombination
-
-	if who.thread != nil {
-		switch {
-		case who.thread.Combination != nil:
-			id = *who.thread.Combination
-		case who.project.ThreadCombination != nil:
-			id = *who.project.ThreadCombination
-		}
+func (who subject) choice() providers.Choice {
+	if who.thread == nil {
+		return coordinatorOf(who.project)
 	}
 
-	return c.queries.Combination(ctx, id)
+	if own := choiceOf(who.thread.Provider, who.thread.Model, who.thread.Effort); own != nil {
+		return *own
+	}
+
+	if shared := choiceOf(who.project.ThreadProvider, who.project.ThreadModel, who.project.ThreadEffort); shared != nil {
+		return *shared
+	}
+
+	return coordinatorOf(who.project)
 }
 
 func (c *Core) attempt(ctx context.Context, queries *db.Queries, conv conversation) int32 {
@@ -634,7 +632,7 @@ func (c *Core) waitForLimit(ctx context.Context, who subject, label string, unti
 	}
 
 	time.AfterFunc(time.Until(until)+time.Second, func() {
-		c.providers.ClearLimit(context.Background(), who.providerOf(c))
+		c.providers.ClearLimit(context.Background(), who.choice().Provider)
 
 		if who.thread != nil {
 			c.queries.SetThreadWaiting(context.Background(), db.SetThreadWaitingParams{ID: who.thread.ID})
@@ -644,15 +642,6 @@ func (c *Core) waitForLimit(ctx context.Context, who subject, label string, unti
 	})
 
 	return nil
-}
-
-func (who subject) providerOf(c *Core) string {
-	combination, err := c.combinationFor(context.Background(), who)
-	if err != nil {
-		return ""
-	}
-
-	return combination.Provider
 }
 
 func (c *Core) changed(conv conversation) {

@@ -1,8 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
 import { Field, FieldDescription, FieldLabel } from "@zehin/ui/field"
-import { api, projectOf } from "../../../../../api"
-import { auto, CombinationSelect } from "../../../../../components/combination-select"
+import { api, type Choice, projectOf } from "../../../../../api"
+import { ModelSelect } from "../../../../../components/model-select"
 import { Heading } from "../../../../../components/settings-layout"
 
 export const Route = createFileRoute("/_app/projects/$project/settings/models")({
@@ -14,28 +14,26 @@ function Models() {
   const { data } = useSuspenseQuery(projectOf(project))
   const save = api.useMutation("put", "/api/projects/{project}/models")
 
-  function choose(coordinator: string, threads: string | null) {
+  function choose(coordinator: Choice, threads: Choice | null) {
     save.mutate({ params: { path: { project } }, body: { coordinator, threads } })
   }
 
   return (
     <>
-      <Heading title="Models">Each role uses one saved combination. You can change one without the other.</Heading>
+      <Heading title="Models">
+        Each role runs on a model and an effort level. You can change one without the other.
+      </Heading>
 
       <Field>
         <FieldLabel>Coordinator</FieldLabel>
-        <CombinationSelect value={data.coordinator} onChange={(value) => choose(value, data.threads)} />
-        <FieldDescription>The combination for the main conversation.</FieldDescription>
+        <ModelSelect value={data.coordinator} onChange={(choice) => choice && choose(choice, data.threads)} />
+        <FieldDescription>The model for the main conversation.</FieldDescription>
       </Field>
 
       <Field>
         <FieldLabel>Threads</FieldLabel>
-        <CombinationSelect
-          withAuto
-          value={data.threads ?? auto}
-          onChange={(value) => choose(data.coordinator, value === auto ? null : value)}
-        />
-        <FieldDescription>The combination for the work that the coordinator delegates.</FieldDescription>
+        <ModelSelect withAuto value={data.threads} onChange={(choice) => choose(data.coordinator, choice)} />
+        <FieldDescription>The model for the work that the coordinator delegates.</FieldDescription>
       </Field>
 
       {save.error && <p className="text-danger">{save.error.detail}</p>}

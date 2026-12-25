@@ -52,7 +52,7 @@ type cookieOutput struct {
 
 type Session struct {
 	Device Device `json:"device"`
-	Wizard string `json:"wizard" enum:"providers,combinations,connectors,notifications,project,done" doc:"Step of the setup wizard that comes next"`
+	Wizard string `json:"wizard" enum:"providers,connectors,notifications,project,done" doc:"Step of the setup wizard that comes next"`
 
 	TimeZone string `json:"timeZone" doc:"Time zone of the owner" example:"Asia/Baku"`
 }

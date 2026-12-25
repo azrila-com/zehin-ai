@@ -73,41 +73,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/combinations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List the saved model combinations */
-        get: operations["list-combinations"];
-        put?: never;
-        /** Save a provider, a model and an effort level as one combination */
-        post: operations["save-combination"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/combinations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete a combination that no project uses */
-        delete: operations["delete-combination"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/connectors": {
         parameters: {
             query?: never;
@@ -532,7 +497,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Choose the combination for the coordinator and the choice for threads */
+        /** Choose the model for the coordinator and the choice for threads */
         put: operations["set-project-models"];
         post?: never;
         delete?: never;
@@ -1044,28 +1009,18 @@ export interface components {
             steps: components["schemas"]["Step"][];
             threads: components["schemas"]["Thread"][];
         };
+        Choice: {
+            /** @example medium */
+            effort: string;
+            /** @example claude-sonnet-5-6 */
+            model: string;
+            /** @enum {string} */
+            provider: "claude" | "codex";
+        };
         Code: {
             /** @description True when the code host has the saved commits of the branch */
             published: boolean;
             repository: string;
-        };
-        Combination: {
-            /** Format: date-time */
-            addedAt: string;
-            effort: string;
-            /** Format: uuid */
-            id: string;
-            model: string;
-            /** @example Claude Code · Opus 5.6 · High */
-            name: string;
-            /** @enum {string} */
-            provider: "claude" | "codex";
-        };
-        CombinationInputBody: {
-            effort: string;
-            model: string;
-            /** @enum {string} */
-            provider: "claude" | "codex";
         };
         Connections: {
             /** @description Saved accounts that this project uses */
@@ -1084,14 +1039,10 @@ export interface components {
             separate: boolean;
         };
         CreateProjectInputBody: {
-            /** Format: uuid */
-            coordinator: string;
+            coordinator: components["schemas"]["Choice"];
             name: string;
-            /**
-             * Format: uuid
-             * @description Null lets the coordinator choose a saved combination for each piece of work.
-             */
-            threads: string | null;
+            /** @description Null lets the coordinator choose a model for each piece of work. */
+            threads: components["schemas"]["ThreadChoice"];
         };
         DecideInputBody: {
             answer?: string;
@@ -1350,11 +1301,8 @@ export interface components {
         };
         Project: {
             archived: boolean;
-            /**
-             * Format: uuid
-             * @description Saved combination for the coordinator
-             */
-            coordinator: string;
+            /** @description Model and effort level of the coordinator */
+            coordinator: components["schemas"]["Choice"];
             /** Format: date-time */
             createdAt: string;
             goal: string;
@@ -1362,19 +1310,16 @@ export interface components {
             id: string;
             name: string;
             notifications: components["schemas"]["Notifications"];
-            /**
-             * Format: uuid
-             * @description Saved combination for threads. Null lets the coordinator choose.
-             */
-            threads: string | null;
+            /** @description Model and effort level of threads. Null lets the coordinator choose. */
+            threads: components["schemas"]["ThreadChoice"];
         };
         ProjectModelsInputBody: {
-            /** Format: uuid */
-            coordinator: string;
-            /** Format: uuid */
-            threads: string | null;
+            coordinator: components["schemas"]["Choice"];
+            threads: components["schemas"]["ThreadChoice"];
         };
         Provider: {
+            /** @description Model and effort level that a new project starts with */
+            default: components["schemas"]["Choice"];
             /** @example Claude Code */
             label: string;
             /**
@@ -1491,7 +1436,7 @@ export interface components {
              * @description Step of the setup wizard that comes next
              * @enum {string}
              */
-            wizard: "providers" | "combinations" | "connectors" | "notifications" | "project" | "done";
+            wizard: "providers" | "connectors" | "notifications" | "project" | "done";
         };
         SetUpInputBody: {
             password: string;
@@ -1507,13 +1452,13 @@ export interface components {
             password: string;
         };
         Step: {
-            /** @example Claude Code · Opus 5.6 · High */
-            combination: string;
             /** Format: date-time */
             endedAt: string | null;
             error: string | null;
             /** Format: uuid */
             id: string;
+            /** @example Claude Code · Opus 5.6 · High */
+            model: string;
             /** @description Text of the step. A list has it only for a running step. */
             output: string;
             /** @enum {string} */
@@ -1532,13 +1477,13 @@ export interface components {
         StepDetails: {
             /** @description Tool calls of the step with their inputs and outputs */
             calls: components["schemas"]["Call"][];
-            /** @example Claude Code · Opus 5.6 · High */
-            combination: string;
             /** Format: date-time */
             endedAt: string | null;
             error: string | null;
             /** Format: uuid */
             id: string;
+            /** @example Claude Code · Opus 5.6 · High */
+            model: string;
             /** @description Text of the step. A list has it only for a running step. */
             output: string;
             /** @enum {string} */
@@ -1605,6 +1550,14 @@ export interface components {
              */
             waitingUntil: string | null;
         };
+        ThreadChoice: {
+            /** @example medium */
+            effort: string;
+            /** @example claude-sonnet-5-6 */
+            model: string;
+            /** @enum {string} */
+            provider: "claude" | "codex";
+        } | null;
         ThreadView: {
             /** @description Repositories of a code thread */
             code: components["schemas"]["Code"][];
@@ -1652,7 +1605,7 @@ export interface components {
         };
         WizardInputBody: {
             /** @enum {string} */
-            step: "providers" | "combinations" | "connectors" | "notifications" | "project" | "done";
+            step: "providers" | "connectors" | "notifications" | "project" | "done";
         };
     };
     responses: never;
@@ -1806,97 +1759,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AccountTool"][];
                 };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "list-combinations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Combination"][];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "save-combination": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CombinationInputBody"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Combination"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ErrorModel"];
-                };
-            };
-        };
-    };
-    "delete-combination": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Error */
             default: {
