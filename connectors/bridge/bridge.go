@@ -102,7 +102,9 @@ func (s *Session) Close() error {
 func (s signed) RoundTrip(request *http.Request) (*http.Response, error) {
 	request = request.Clone(request.Context())
 	for name, values := range s.header {
-		request.Header[name] = values
+		if request.Header.Get(name) == "" {
+			request.Header[name] = values
+		}
 	}
 
 	return http.DefaultTransport.RoundTrip(request)

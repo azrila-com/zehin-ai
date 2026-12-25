@@ -50,7 +50,7 @@ func init() {
 		Fields: []connectors.Field{{
 			Name:   "token",
 			Label:  "Personal access token",
-			Help:   "Create a fine-grained token in GitHub, Settings, Developer settings. Give it the repositories that Zehin AI can use, with read and write access to Contents, Issues and Pull requests.",
+			Help:   "Create a token in GitHub, Settings, Developer settings. A fine-grained token needs the repositories that Zehin AI can use, with read and write access to Contents, Issues and Pull requests. A classic token needs the repo scope.",
 			Secret: true,
 		}},
 		Open:     open,
@@ -63,7 +63,8 @@ func init() {
 }
 
 func open(ctx context.Context, account connectors.Account) (connectors.Session, error) {
-	header := signed(account)
+	header := http.Header{}
+	header.Set("Authorization", "Bearer "+account.Settings["token"])
 	header.Set("X-MCP-Toolsets", "context,repos,issues,pull_requests,users,actions")
 	header.Set("X-MCP-Exclude-Tools", strings.Join(hidden, ","))
 
