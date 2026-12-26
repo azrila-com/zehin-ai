@@ -99,6 +99,7 @@ func (c *Core) createFolder(ctx context.Context, in *folderInput) (*fileOutput, 
 		return nil, err
 	}
 
+	c.refreshFiles(ctx, in.Project)
 	c.events.Changed(path(in.Project, "/context"))
 
 	file, err := c.queries.File(ctx, db.FileParams{ProjectID: in.Project, ID: folder.ID})
@@ -111,22 +112,34 @@ func (c *Core) renameFile(ctx context.Context, in *renameFileInput) (*struct{}, 
 		ID:        in.File,
 		Name:      strings.TrimSpace(in.Body.Name),
 	})
+	if err == nil && renamed > 0 {
+		c.refreshFiles(ctx, in.Project)
+	}
 
 	return c.changedKnowledge(in.Project, renamed, err)
 }
 
 func (c *Core) deleteFile(ctx context.Context, in *fileID) (*struct{}, error) {
-	removed, err := c.queries.DeleteFile(ctx, db.DeleteFileParams{ProjectID: in.Project, ID: in.File})
-	if err != nil {
+	if err := c.removeFile(ctx, in.Project, in.File); err != nil {
 		return nil, err
 	}
 
-	for _, file := range removed {
-		os.Remove(c.filePath(in.Project, file))
-	}
-
+	c.refreshFiles(ctx, in.Project)
 	c.events.Changed(path(in.Project, "/context"))
 	return nil, nil
+}
+
+func (c *Core) removeFile(ctx context.Context, project, file uuid.UUID) error {
+	changing := c.trees.of(project)
+	changing.Lock()
+	defer changing.Unlock()
+
+	removed, err := c.queries.DeleteFile(ctx, db.DeleteFileParams{ProjectID: project, ID: file})
+	for _, content := range removed {
+		os.Remove(c.filePath(project, content))
+	}
+
+	return err
 }
 
 func (c *Core) upload(w http.ResponseWriter, r *http.Request) {
@@ -163,6 +176,7 @@ func (c *Core) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	c.refreshFiles(r.Context(), project)
 	c.events.Changed(path(project, "/context"))
 	w.WriteHeader(http.StatusNoContent)
 }

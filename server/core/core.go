@@ -42,8 +42,10 @@ type Core struct {
 
 	runs     sync.Map
 	live     sync.Map
+	stuck    sync.Map
 	links    links
-	builders builders
+	builders locks
+	trees    locks
 	mirrors  mirrors
 }
 

@@ -214,7 +214,7 @@ func (a *API) signOut(ctx context.Context, in *providerName) (*struct{}, error) 
 	}
 
 	a.revoke(ctx, clis[in.Name])
-	os.RemoveAll(a.Home(in.Name))
+	empty(a.Home(in.Name))
 
 	a.events.Changed("/api/providers")
 	return nil, nil

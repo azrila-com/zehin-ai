@@ -9,14 +9,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"mime"
 	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
-	"sync"
 	"uuid"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -32,6 +31,9 @@ const (
 	filesFolder   = "/files"
 	insideUser    = "zehin"
 	dockerStarter = "zehin-docker"
+	spare         = "-new"
+	kept          = "-old"
+	replaced      = "Your environment did not start any more, so the server made a new one. The repositories are cloned again on your branch with the commits that the server saved. Changes that you did not commit, installed packages and other files of the old environment are not in the new one. The server keeps the old environment as the stopped container %s until this thread is resolved, and the owner can copy files out of it on the host. Say this in your report."
 )
 
 type Environment struct {
@@ -48,11 +50,6 @@ type environmentOutput struct {
 type environmentInput struct {
 	Project uuid.UUID `path:"project"`
 	Body    Environment
-}
-
-type builders struct {
-	mu     sync.Mutex
-	locked map[uuid.UUID]*sync.Mutex
 }
 
 func (c *Core) registerEnvironments(api huma.API) {
@@ -123,13 +120,18 @@ func (c *Core) rebuildEnvironment(ctx context.Context, in *projectID) (*struct{}
 }
 
 func (c *Core) launchInEnvironment(ctx context.Context, r *run, spec box.Spec) (*box.Process, error) {
-	container, err := c.environment(ctx, r)
+	if err := c.showFiles(ctx, r.project.ID); err != nil {
+		return nil, err
+	}
+
+	container, note, err := c.environment(ctx, r)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := c.showFiles(ctx, r.project.ID); err != nil {
-		return nil, err
+	if note != "" {
+		c.notice(ctx, db.AddNoticeParams{ProjectID: r.conv.project, ThreadID: r.conv.thread, Body: note, StepID: &r.step.ID})
+		spec.Input += "\nNote from the server:\n" + note + "\n"
 	}
 
 	spec.Dir = workFolder
@@ -150,19 +152,39 @@ func (c *Core) leaveEnvironment(ctx context.Context, r *run) {
 	c.changedThreads(r.project.ID)
 }
 
-func (c *Core) environment(ctx context.Context, r *run) (string, error) {
-	name := environmentName(r.thread.ID)
+func (c *Core) environment(ctx context.Context, r *run) (name, note string, err error) {
+	name = environmentName(r.thread.ID)
+
+	failed, _ := c.stuck.LoadAndDelete(r.thread.ID)
+	starts, _ := failed.(int)
 
 	if c.box.Running(ctx, name) {
-		return name, nil
+		return name, "", nil
 	}
-	if c.box.Exists(ctx, name) {
-		return name, c.wakeUp(ctx, name, r.project, r.thread.Secret)
+	if !c.box.Exists(ctx, name) {
+		return name, "", c.createEnvironment(ctx, r, name)
 	}
 
+	err = c.wakeUp(ctx, name, r.project, r.thread.Secret)
+	if err == nil || c.box.Running(ctx, name) || !c.box.Exists(ctx, name) {
+		return name, "", err
+	}
+
+	if starts+1 >= maxAttempts {
+		err = c.replaceEnvironment(ctx, r, name, err)
+	}
+	if err != nil {
+		c.stuck.Store(r.thread.ID, starts+1)
+		return "", "", err
+	}
+
+	return name, fmt.Sprintf(replaced, name+kept), nil
+}
+
+func (c *Core) createEnvironment(ctx context.Context, r *run, name string) error {
 	image, err := c.prepared(ctx, r.project)
 	if err != nil {
-		return "", err
+		return err
 	}
 
 	spec := c.shape(name, image, r.project)
@@ -174,17 +196,47 @@ func (c *Core) environment(ctx context.Context, r *run) (string, error) {
 	}, c.providers.SignIns()...)
 
 	if err := os.MkdirAll(c.treeFolder(r.project.ID), 0o755); err != nil {
-		return "", err
+		return err
 	}
 	if _, err := c.box.Create(ctx, spec); err != nil {
-		return "", err
-	}
-	if err := c.wakeUp(ctx, name, r.project, r.thread.Secret); err != nil {
-		return "", err
+		return err
 	}
 
-	c.changedThreads(r.project.ID)
-	return name, c.clone(ctx, name, r.project, *r.thread)
+	err = c.wakeUp(ctx, name, r.project, r.thread.Secret)
+	if err == nil {
+		c.changedThreads(r.project.ID)
+		err = c.clone(ctx, name, r.project, *r.thread)
+	}
+	if err != nil {
+		c.box.Remove(ctx, name)
+	}
+
+	return err
+}
+
+func (c *Core) replaceEnvironment(ctx context.Context, r *run, name string, cause error) error {
+	c.box.Remove(ctx, name+spare)
+
+	if err := c.createEnvironment(ctx, r, name+spare); err != nil {
+		return fmt.Errorf("%w. A new environment did not start either: %v", cause, err)
+	}
+
+	c.box.Remove(ctx, name+kept)
+
+	err := c.box.Rename(ctx, name, name+kept)
+	if err == nil {
+		if err = c.box.Rename(ctx, name+spare, name); err != nil {
+			c.box.Rename(ctx, name+kept, name)
+		}
+	}
+	if err != nil {
+		c.box.Remove(ctx, name+spare)
+		return fmt.Errorf("%w. A new environment did not take its place: %v", cause, err)
+	}
+
+	slog.Warn("environment replaced, because it did not start", "project", r.project.ID, "thread", r.thread.ID, "kept", name+kept, "error", cause)
+
+	return nil
 }
 
 func (c *Core) wakeUp(ctx context.Context, name string, project db.Project, secret string) error {
@@ -250,7 +302,7 @@ func (c *Core) prepared(ctx context.Context, project db.Project) (string, error)
 	sum := sha256.Sum256(fmt.Append(nil, base, project.Network, project.Domains, project.Setup, project.Rebuilds))
 	cache := "zehin-setup:" + project.ID.String() + "-" + hex.EncodeToString(sum[:8])
 
-	building := c.builder(project.ID)
+	building := c.builders.of(project.ID)
 	building.Lock()
 	defer building.Unlock()
 
@@ -301,65 +353,32 @@ func (c *Core) build(ctx context.Context, project db.Project, cache string) erro
 	return c.box.Commit(ctx, name, cache)
 }
 
-func (c *Core) builder(project uuid.UUID) *sync.Mutex {
-	c.builders.mu.Lock()
-	defer c.builders.mu.Unlock()
-
-	if c.builders.locked == nil {
-		c.builders.locked = map[uuid.UUID]*sync.Mutex{}
-	}
-	if c.builders.locked[project] == nil {
-		c.builders.locked[project] = &sync.Mutex{}
-	}
-
-	return c.builders.locked[project]
-}
-
 func (c *Core) showFiles(ctx context.Context, project uuid.UUID) error {
+	changing := c.trees.of(project)
+	changing.Lock()
+	defer changing.Unlock()
+
 	files, err := c.queries.Files(ctx, project)
 	if err != nil {
 		return err
 	}
 
 	tree := c.treeFolder(project)
-	if err := os.RemoveAll(tree); err != nil {
-		return err
-	}
 	if err := os.MkdirAll(tree, 0o755); err != nil {
 		return err
 	}
 
-	places := map[uuid.UUID]string{}
-	place := func(file db.File) string { return "" }
-	place = func(file db.File) string {
-		if known, found := places[file.ID]; found {
-			return known
-		}
+	return mirror(tree, arrange(files, func(file uuid.UUID) string { return c.filePath(project, file) }))
+}
 
-		folder := tree
-		if index := slices.IndexFunc(files, func(other db.File) bool { return file.ParentID != nil && other.ID == *file.ParentID }); index >= 0 {
-			folder = place(files[index])
-		}
-
-		places[file.ID] = filepath.Join(folder, filepath.Base(file.Name))
-		return places[file.ID]
+func (c *Core) refreshFiles(ctx context.Context, project uuid.UUID) {
+	if _, err := os.Stat(c.treeFolder(project)); err != nil {
+		return
 	}
 
-	for _, file := range files {
-		target := place(file)
-
-		if file.Folder {
-			os.MkdirAll(target, 0o755)
-			continue
-		}
-
-		os.MkdirAll(filepath.Dir(target), 0o755)
-		if err := os.Link(c.filePath(project, file.ID), target); err != nil && !errors.Is(err, os.ErrExist) {
-			return err
-		}
+	if err := c.showFiles(context.WithoutCancel(ctx), project); err != nil {
+		slog.Error("files in the environments are not up to date", "project", project, "error", err)
 	}
-
-	return nil
 }
 
 func (c *Core) deliverFile(ctx context.Context, r *run, inside string) (string, error) {
@@ -400,6 +419,7 @@ func (c *Core) deliverFile(ctx context.Context, r *run, inside string) (string, 
 		return "", err
 	}
 
+	c.refreshFiles(ctx, r.project.ID)
 	c.events.Changed(path(r.project.ID, ""))
 
 	link := fmt.Sprintf("[%s](/api/projects/%s/files/%s/content)", file.Name, r.project.ID, file.ID)
@@ -412,7 +432,10 @@ func (c *Core) deliverFile(ctx context.Context, r *run, inside string) (string, 
 
 func (c *Core) removeEnvironment(ctx context.Context, thread db.Thread) {
 	if thread.Environment {
-		c.box.Remove(ctx, environmentName(thread.ID))
+		for _, other := range []string{"", spare, kept} {
+			c.box.Remove(ctx, environmentName(thread.ID)+other)
+		}
+		c.stuck.Delete(thread.ID)
 	}
 }
 
