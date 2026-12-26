@@ -18,6 +18,8 @@
 
   --text-ui: 0.8125rem;
   --text-ui--line-height: 1.25rem;
+
+  --shadow-float: 0 0 0 1px light-dark(#0000000a, #0000008c), 0 14px 36px -8px light-dark(#00000033, #000000b3);
 }
 
 ::highlight(quote) {

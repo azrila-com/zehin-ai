@@ -2,10 +2,10 @@ import { type ButtonProps, Button as Part } from "@ui-sdk/react/button"
 import { cn } from "./cn"
 
 const variants = {
-  primary: "bg-ink text-canvas hover:bg-ink/85",
-  secondary: "border border-edge bg-surface text-ink hover:bg-hover",
-  ghost: "text-ink hover:bg-hover data-open:bg-hover",
-  danger: "border border-edge bg-surface text-danger hover:bg-hover",
+  primary: "bg-ink text-canvas hover:bg-ink/85 data-disabled:bg-hover data-disabled:text-muted",
+  secondary: "border border-edge bg-surface text-ink hover:bg-hover data-disabled:opacity-50",
+  ghost: "text-ink hover:bg-hover data-open:bg-hover data-disabled:opacity-50",
+  danger: "border border-edge bg-surface text-danger hover:bg-hover data-disabled:opacity-50",
 }
 
 const sizes = {
@@ -26,7 +26,7 @@ export function Button({ variant = "secondary", size = "md", className, ...props
       className={cn(
         "inline-flex shrink-0 cursor-default items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap select-none",
         "outline-offset-2 outline-ink transition-colors focus-visible:outline-2",
-        "data-disabled:pointer-events-none data-disabled:opacity-50 data-pending:cursor-progress data-pending:opacity-60",
+        "data-disabled:pointer-events-none data-pending:cursor-progress data-pending:opacity-60",
         variants[variant],
         sizes[size],
         className,

@@ -8,7 +8,7 @@ export function PopoverContent({ className, ...props }: Styled<typeof ContentPar
     <ContentPart
       sideOffset={6}
       className={cn(
-        "rounded-lg border border-line bg-surface p-1.5 text-ink shadow-lg outline-none",
+        "rounded-xl border border-line bg-surface p-1.5 text-ink shadow-float outline-none",
         "transition-opacity duration-100 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
         className,
       )}

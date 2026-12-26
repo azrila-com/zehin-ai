@@ -375,12 +375,16 @@ function Answer({ target, onSend }: { target: Target; onSend: (quote: Quote) => 
 
   return (
     <>
-      {target.quote && <p className="line-clamp-2 border-edge border-l-2 pl-2 text-muted text-xs">{target.text}</p>}
+      {target.quote && (
+        <p className="mx-2 mt-1 line-clamp-2 border-edge border-l-2 pl-2 text-muted text-xs">{target.text}</p>
+      )}
 
       <div className="flex items-center gap-1">
         <Input
+          bare
           aria-label="Answer this part"
           placeholder="Answer this part"
+          className="px-2"
           value={note}
           onChange={(event) => setNote(event.currentTarget.value)}
           onKeyDown={press}
@@ -394,7 +398,7 @@ function Answer({ target, onSend }: { target: Target; onSend: (quote: Quote) => 
           </Tooltip>
         ) : (
           <Tooltip text="Add to message" shortcut="enter">
-            <Button size="sm" onClick={keep}>
+            <Button variant="ghost" size="sm" onClick={keep}>
               Add
             </Button>
           </Tooltip>
