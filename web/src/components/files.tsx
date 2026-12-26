@@ -1,6 +1,6 @@
+import { IconChevronLeft, IconChevronRight, IconFileText, IconX } from "@tabler/icons-react"
 import { Button } from "@zehin/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogTitle } from "@zehin/ui/dialog"
-import { ChevronLeft, ChevronRight, FileText, X } from "lucide-react"
 import { type KeyboardEvent, type ReactNode, useState } from "react"
 import type { File } from "../api"
 
@@ -71,7 +71,7 @@ export function FileCard({ name }: { name: string }) {
 function Named({ name }: { name: string }): ReactNode {
   return (
     <>
-      <FileText aria-hidden="true" className="size-4 shrink-0 text-muted" />
+      <IconFileText aria-hidden="true" className="size-4 shrink-0 text-muted" />
       <span className="truncate">{name}</span>
     </>
   )
@@ -104,19 +104,19 @@ export function Viewer({ pictures, index, onIndexChange }: ViewerProps) {
           {pictures.length > 1 && index !== null && (
             <>
               <Button variant="ghost" size="icon" aria-label="Previous image" onClick={() => step(-1)}>
-                <ChevronLeft aria-hidden="true" />
+                <IconChevronLeft aria-hidden="true" />
               </Button>
               <span className="text-muted tabular-nums">
                 {index + 1} / {pictures.length}
               </span>
               <Button variant="ghost" size="icon" aria-label="Next image" onClick={() => step(1)}>
-                <ChevronRight aria-hidden="true" />
+                <IconChevronRight aria-hidden="true" />
               </Button>
             </>
           )}
 
           <DialogClose render={<Button variant="ghost" size="icon" aria-label="Close" />}>
-            <X aria-hidden="true" />
+            <IconX aria-hidden="true" />
           </DialogClose>
         </div>
 

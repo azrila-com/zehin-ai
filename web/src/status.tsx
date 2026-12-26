@@ -1,3 +1,4 @@
+import { IconCircleCheck } from "@tabler/icons-react"
 import type { Thread } from "./api"
 
 type Status = Thread["status"]
@@ -12,10 +13,15 @@ export const statusLabel: Record<Status, string> = {
   resolved: "Resolved",
 }
 
-export const statusDot: Record<Status, string> = {
+const dot: Partial<Record<Status, string>> = {
   "waiting-on-you": "bg-accent",
   working: "animate-pulse bg-ink",
   "waiting-on-others": "border border-edge",
-  idle: "bg-edge",
-  resolved: "bg-line",
+}
+
+export function StatusMark({ status }: { status: Status }) {
+  if (status === "resolved") return <IconCircleCheck aria-hidden="true" className="size-3.5 shrink-0" />
+  if (!dot[status]) return null
+
+  return <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${dot[status]}`} />
 }

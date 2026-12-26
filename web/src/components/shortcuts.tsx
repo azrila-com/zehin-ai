@@ -1,5 +1,10 @@
 import { Dialog, DialogContent, DialogTitle } from "@zehin/ui/dialog"
 import { Kbd } from "@zehin/ui/shortcuts"
+import { useEffect } from "react"
+import { inDesktopApp } from "../events"
+import { onMac } from "../updates"
+
+const mod = onMac ? "Meta" : "Control"
 
 const groups = [
   {
@@ -7,6 +12,7 @@ const groups = [
     rows: [
       ["mod+k", "Open the command menu"],
       ["?", "Show the keyboard shortcuts"],
+      ["mod", "Hold to show the shortcuts beside their buttons"],
       ["g then i", "Go to Inbox"],
       ["escape", "Leave the text field, then close the thread"],
     ],
@@ -30,6 +36,14 @@ const groups = [
       ["mod+enter", "Send the answer to a selected part now"],
       ["mod+.", "Stop the step"],
       ["mod+i", "Open or close the side pane"],
+    ],
+  },
+  {
+    title: "The message under the pointer, or the last message",
+    rows: [
+      ["mod+c", "Copy the message or the code"],
+      ...(inDesktopApp ? [["mod+r", "Reply"]] : []),
+      ["mod+e", "Edit the queued message"],
     ],
   },
   {
@@ -63,4 +77,48 @@ export function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange:
       </DialogContent>
     </Dialog>
   )
+}
+
+export function selecting() {
+  const field = document.activeElement
+  const inField =
+    (field instanceof HTMLTextAreaElement || field instanceof HTMLInputElement) &&
+    field.selectionStart !== field.selectionEnd
+
+  return inField || document.getSelection()?.isCollapsed === false
+}
+
+export function useHints() {
+  useEffect(() => {
+    const page = document.documentElement
+    const listening = new AbortController()
+    const { signal } = listening
+    let timer = 0
+
+    function show(on: boolean) {
+      page.toggleAttribute("data-selecting", on && selecting())
+      page.toggleAttribute("data-hints", on)
+    }
+
+    function hide() {
+      clearTimeout(timer)
+      show(false)
+    }
+
+    function press(event: KeyboardEvent) {
+      hide()
+
+      if (event.key === mod) timer = window.setTimeout(() => show(true), 400)
+    }
+
+    window.addEventListener("keydown", press, { capture: true, signal })
+    window.addEventListener("keyup", hide, { capture: true, signal })
+    window.addEventListener("pointerdown", () => clearTimeout(timer), { capture: true, signal })
+    window.addEventListener("blur", hide, { signal })
+
+    return () => {
+      listening.abort()
+      hide()
+    }
+  }, [])
 }

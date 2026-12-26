@@ -1,15 +1,25 @@
+import { IconChevronRight, IconMessageCircle } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@zehin/ui/collapsible"
-import { ChevronRight } from "lucide-react"
+import { Popover, PopoverContent, PopoverTrigger } from "@zehin/ui/popover"
+import { Tooltip } from "@zehin/ui/tooltip"
 import { useState } from "react"
 import { type Note, providers, type Step, stepOf, type Thread } from "../api"
 import { useWritten } from "../events"
-import { statusDot, statusLabel } from "../status"
+import { StatusMark, statusLabel } from "../status"
 import { formatTime } from "../time"
 import { Markdown } from "./markdown"
 
 const line = "flex min-w-0 items-center gap-1.5 text-muted text-xs"
+
+const pill =
+  "min-w-0 cursor-default items-center gap-1.5 rounded-md px-1.5 outline-ink hover:bg-hover hover:text-ink focus-visible:outline-2 data-[status=active]:bg-hover data-[status=active]:text-ink"
+
+const chip = "inline-flex max-w-full py-0.5 pointer-coarse:py-1.5"
+
+const curve =
+  "relative flex min-w-0 pl-3 text-xs before:absolute before:left-px before:w-2.5 before:border-edge before:border-l"
 
 const saved: Record<Note["kind"], string> = {
   goal: "Saved the project goal",
@@ -29,7 +39,7 @@ export function StepLine({ project, step, always }: { project: string; step: Ste
     <li>
       <Collapsible open={open} onOpenChange={setOpen}>
         <CollapsibleTrigger className={`${line} group/step max-w-full`}>
-          <ChevronRight
+          <IconChevronRight
             aria-hidden="true"
             className="size-3.5 shrink-0 transition-transform group-data-open/step:rotate-90"
           />
@@ -103,26 +113,66 @@ function Details({ project, step }: { project: string; step: string }) {
         </section>
       ))}
 
-      {data.error && <p className="text-danger">{data.error}</p>}
+      {data.error && <p className="select-text text-danger">{data.error}</p>}
       {data.output && data.calls.length === 0 && <p className="text-muted">The step used no tool.</p>}
     </div>
   )
 }
 
-export function ThreadLine({ project, thread }: { project: string; thread: Thread }) {
+export function ThreadRef({ project, thread, row }: { project: string; thread: Thread; row?: boolean }) {
+  const shape = row ? "flex w-full py-1 pointer-coarse:py-2.5" : chip
+  const tone = thread.status === "resolved" ? "text-muted" : "text-ink"
+
   return (
-    <li>
+    <Tooltip text={statusLabel[thread.status]}>
       <Link
         to="/projects/$project"
         params={{ project }}
         search={{ thread: thread.id }}
-        className="flex max-w-full cursor-default items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 outline-ink hover:bg-hover focus-visible:outline-2"
+        className={`${pill} ${shape} ${tone}`}
       >
-        <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${statusDot[thread.status]}`} />
-        <span className="truncate font-medium">{thread.name}</span>
-        <span className="ml-auto shrink-0 text-muted text-xs">{statusLabel[thread.status]}</span>
+        <IconMessageCircle aria-hidden="true" className="size-3.5 shrink-0" />
+        <span className="truncate">{thread.name}</span>
+        <StatusMark status={thread.status} />
       </Link>
+    </Tooltip>
+  )
+}
+
+export function ThreadLine({ project, thread }: { project: string; thread: Thread }) {
+  return (
+    <li
+      data-thread-line=""
+      className={`${curve} max-w-full before:-top-0.5 before:bottom-1/2 before:rounded-bl-lg before:border-b`}
+    >
+      <ThreadRef project={project} thread={thread} />
     </li>
+  )
+}
+
+export function About({ project, threads }: { project: string; threads: Thread[] }) {
+  return (
+    <div className={`${curve} before:top-1/2 before:-bottom-0.5 before:rounded-tl-lg before:border-t`}>
+      {threads.length === 1 ? (
+        <ThreadRef project={project} thread={threads[0]} />
+      ) : (
+        <Popover openOnHover delay={150} closeDelay={150}>
+          <PopoverTrigger className={`${pill} ${chip} text-ink data-open:bg-hover`}>
+            <IconMessageCircle aria-hidden="true" className="size-3.5 shrink-0" />
+            {threads.length} threads
+          </PopoverTrigger>
+          <PopoverContent side="top" align="start" aria-label={`${threads.length} threads`} className="w-64 text-ui">
+            <ul>
+              {threads.map((thread) => (
+                <li key={thread.id}>
+                  <ThreadRef row project={project} thread={thread} />
+                </li>
+              ))}
+            </ul>
+          </PopoverContent>
+        </Popover>
+      )}
+    </div>
   )
 }
 

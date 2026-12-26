@@ -150,13 +150,16 @@ func coordinatorTools(c *Core) []tool {
 				Thread  uuid.UUID `json:"thread"`
 				Message string    `json:"message"`
 			}) (string, error) {
-				thread, err := c.threadOf(ctx, r.project.ID, arguments.Thread)
+				thread, err := c.touch(ctx, r, arguments.Thread)
 				if err != nil {
 					return "", err
 				}
 
+				conv := conversation{project: r.project.ID, thread: &thread.ID}
 				_, running := c.queries.RunningStep(ctx, db.RunningStepParams{ProjectID: r.project.ID, ThreadID: &thread.ID})
-				c.tell(ctx, conversation{project: r.project.ID, thread: &thread.ID}, "The coordinator wrote:\n"+arguments.Message)
+
+				c.post(ctx, r, conv, "coordinator", arguments.Message)
+				c.tell(ctx, conv, "The coordinator wrote:\n"+arguments.Message)
 
 				if running == nil {
 					return "The thread's step is running. The thread reads your message when the step ends. Tell the owner that the correction waits.", nil
@@ -170,7 +173,7 @@ func coordinatorTools(c *Core) []tool {
 			description: "End the current step of a thread. Use it only when the owner asks to stop the thread.",
 			schema:      `{"type":"object","properties":{"thread":{"type":"string"}},"required":["thread"]}`,
 			call: typed(func(ctx context.Context, r *run, arguments threadArgument) (string, error) {
-				thread, err := c.threadOf(ctx, r.project.ID, arguments.Thread)
+				thread, err := c.touch(ctx, r, arguments.Thread)
 				if err != nil {
 					return "", err
 				}
@@ -187,7 +190,7 @@ func coordinatorTools(c *Core) []tool {
 			description: "Mark a thread as resolved after you delivered the requested outcome in Chat. The task that started the thread stays active.",
 			schema:      `{"type":"object","properties":{"thread":{"type":"string"}},"required":["thread"]}`,
 			call: typed(func(ctx context.Context, r *run, arguments threadArgument) (string, error) {
-				thread, err := c.threadOf(ctx, r.project.ID, arguments.Thread)
+				thread, err := c.touch(ctx, r, arguments.Thread)
 				if err != nil {
 					return "", err
 				}
@@ -208,7 +211,7 @@ func coordinatorTools(c *Core) []tool {
 			description: "Read the assignment and the latest messages of one thread.",
 			schema:      `{"type":"object","properties":{"thread":{"type":"string"}},"required":["thread"]}`,
 			call: typed(func(ctx context.Context, r *run, arguments threadArgument) (string, error) {
-				thread, err := c.threadOf(ctx, r.project.ID, arguments.Thread)
+				thread, err := c.touch(ctx, r, arguments.Thread)
 				if err != nil {
 					return "", err
 				}
@@ -259,7 +262,7 @@ func coordinatorTools(c *Core) []tool {
 				Thread uuid.UUID `json:"thread"`
 				providers.Choice
 			}) (string, error) {
-				thread, err := c.threadOf(ctx, r.project.ID, arguments.Thread)
+				thread, err := c.touch(ctx, r, arguments.Thread)
 				if err != nil {
 					return "", err
 				}
@@ -494,7 +497,8 @@ func (c *Core) applyEnvironment(ctx context.Context, row db.Request, request Req
 
 		c.queries.ResolveThread(ctx, thread.ID)
 		c.changedThreads(row.ProjectID)
-		c.tell(ctx, conversation{project: row.ProjectID}, "The owner denied the environment for thread "+quoted(thread)+". The thread did not start and the work was not done. Say this in Chat.")
+		c.leaveAbout(ctx, thread, "The owner denied the environment for thread "+quoted(thread)+". The thread did not start and the work was not done. Say this in Chat.")
+		c.wake(conversation{project: row.ProjectID})
 
 		return nil
 
@@ -632,6 +636,15 @@ func (c *Core) chosen(ctx context.Context, project db.Project, choice providers.
 	}
 
 	return &choice, nil
+}
+
+func (c *Core) touch(ctx context.Context, r *run, id uuid.UUID) (db.Thread, error) {
+	thread, err := c.threadOf(ctx, r.project.ID, id)
+	if err != nil {
+		return thread, err
+	}
+
+	return thread, c.queries.AddStepThread(ctx, db.AddStepThreadParams{ID: r.step.ID, Thread: thread.ID})
 }
 
 func (c *Core) threadOf(ctx context.Context, project, id uuid.UUID) (db.Thread, error) {

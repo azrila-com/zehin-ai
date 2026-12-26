@@ -1,3 +1,4 @@
+import { IconDots, IconX } from "@tabler/icons-react"
 import { useQueryClient } from "@tanstack/react-query"
 import {
   AlertDialog,
@@ -23,7 +24,6 @@ import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@zehin/
 import { PasswordInput } from "@zehin/ui/password-input"
 import { Row } from "@zehin/ui/row"
 import { SegmentedControl } from "@zehin/ui/segmented-control"
-import { Ellipsis, X } from "lucide-react"
 import { type FormEvent, type ReactNode, useState } from "react"
 import { api, type Provider, providers } from "../api"
 import { formatTime } from "../time"
@@ -143,7 +143,7 @@ function Manage({ provider, onUpdate }: { provider: Provider; onUpdate: () => vo
     <>
       <Menu>
         <MenuTrigger render={<Button variant="ghost" size="icon" aria-label={`${provider.label} actions`} />}>
-          <Ellipsis aria-hidden="true" />
+          <IconDots aria-hidden="true" />
         </MenuTrigger>
         <MenuContent align="end">
           <MenuItem onSelect={() => signIn.setOpen(true)}>Sign in again</MenuItem>
@@ -191,7 +191,7 @@ function Title({ children }: { children: ReactNode }) {
     <div className="flex items-center justify-between gap-3">
       <DialogTitle>{children}</DialogTitle>
       <DialogClose render={<Button variant="ghost" size="icon" aria-label="Close" />}>
-        <X aria-hidden="true" />
+        <IconX aria-hidden="true" />
       </DialogClose>
     </div>
   )

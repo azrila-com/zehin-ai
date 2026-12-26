@@ -10,9 +10,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@tabler/icons-react": "catalog:",
     "@ui-sdk/core": "0.1.0-beta.26",
     "@ui-sdk/react": "0.1.0-beta.26",
-    "lucide-react": "catalog:",
     "tailwindcss": "catalog:"
   },
   "peerDependencies": {

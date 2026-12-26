@@ -14,22 +14,43 @@ import (
 )
 
 const addNotice = `-- name: AddNotice :exec
-insert into notices (project_id, thread_id, body) values ($1, $2, $3)
+insert into notices (project_id, thread_id, about, body) values ($1, $2, $3, $4)
 `
 
 type AddNoticeParams struct {
 	ProjectID uuid.UUID
 	ThreadID  *uuid.UUID
+	About     *uuid.UUID
 	Body      string
 }
 
 func (q *Queries) AddNotice(ctx context.Context, arg AddNoticeParams) error {
-	_, err := q.db.Exec(ctx, addNotice, arg.ProjectID, arg.ThreadID, arg.Body)
+	_, err := q.db.Exec(ctx, addNotice,
+		arg.ProjectID,
+		arg.ThreadID,
+		arg.About,
+		arg.Body,
+	)
+	return err
+}
+
+const addStepThread = `-- name: AddStepThread :exec
+update steps set threads = array_append(threads, $1::uuid)
+where id = $2 and not $1::uuid = any(threads)
+`
+
+type AddStepThreadParams struct {
+	Thread uuid.UUID
+	ID     uuid.UUID
+}
+
+func (q *Queries) AddStepThread(ctx context.Context, arg AddStepThreadParams) error {
+	_, err := q.db.Exec(ctx, addStepThread, arg.Thread, arg.ID)
 	return err
 }
 
 const chatSteps = `-- name: ChatSteps :many
-select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at from steps where project_id = $1 and thread_id is null and state <> 'retry' order by seq
+select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads from steps where project_id = $1 and thread_id is null and state <> 'retry' order by seq
 `
 
 func (q *Queries) ChatSteps(ctx context.Context, projectID uuid.UUID) ([]Step, error) {
@@ -58,6 +79,7 @@ func (q *Queries) ChatSteps(ctx context.Context, projectID uuid.UUID) ([]Step, e
 			&i.Attempt,
 			&i.StartedAt,
 			&i.EndedAt,
+			&i.Threads,
 		); err != nil {
 			return nil, err
 		}
@@ -273,7 +295,7 @@ func (q *Queries) LastContext(ctx context.Context, arg LastContextParams) (strin
 }
 
 const lastStep = `-- name: LastStep :one
-select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at from steps
+select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads from steps
 where project_id = $1 and thread_id is not distinct from $2
 order by seq desc
 limit 1
@@ -304,12 +326,13 @@ func (q *Queries) LastStep(ctx context.Context, arg LastStepParams) (Step, error
 		&i.Attempt,
 		&i.StartedAt,
 		&i.EndedAt,
+		&i.Threads,
 	)
 	return i, err
 }
 
 const projectRunningSteps = `-- name: ProjectRunningSteps :many
-select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at from steps where project_id = $1 and state = 'running'
+select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads from steps where project_id = $1 and state = 'running'
 `
 
 func (q *Queries) ProjectRunningSteps(ctx context.Context, projectID uuid.UUID) ([]Step, error) {
@@ -338,6 +361,7 @@ func (q *Queries) ProjectRunningSteps(ctx context.Context, projectID uuid.UUID) 
 			&i.Attempt,
 			&i.StartedAt,
 			&i.EndedAt,
+			&i.Threads,
 		); err != nil {
 			return nil, err
 		}
@@ -350,7 +374,7 @@ func (q *Queries) ProjectRunningSteps(ctx context.Context, projectID uuid.UUID) 
 }
 
 const projectStep = `-- name: ProjectStep :one
-select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at from steps where project_id = $1 and id = $2
+select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads from steps where project_id = $1 and id = $2
 `
 
 type ProjectStepParams struct {
@@ -378,6 +402,7 @@ func (q *Queries) ProjectStep(ctx context.Context, arg ProjectStepParams) (Step,
 		&i.Attempt,
 		&i.StartedAt,
 		&i.EndedAt,
+		&i.Threads,
 	)
 	return i, err
 }
@@ -538,7 +563,7 @@ func (q *Queries) ResolveThread(ctx context.Context, id uuid.UUID) (int64, error
 }
 
 const runningStep = `-- name: RunningStep :one
-select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at from steps
+select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads from steps
 where project_id = $1 and thread_id is not distinct from $2 and state = 'running'
 `
 
@@ -567,12 +592,13 @@ func (q *Queries) RunningStep(ctx context.Context, arg RunningStepParams) (Step,
 		&i.Attempt,
 		&i.StartedAt,
 		&i.EndedAt,
+		&i.Threads,
 	)
 	return i, err
 }
 
 const runningSteps = `-- name: RunningSteps :many
-select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at from steps where state = 'running'
+select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads from steps where state = 'running'
 `
 
 func (q *Queries) RunningSteps(ctx context.Context) ([]Step, error) {
@@ -601,6 +627,7 @@ func (q *Queries) RunningSteps(ctx context.Context) ([]Step, error) {
 			&i.Attempt,
 			&i.StartedAt,
 			&i.EndedAt,
+			&i.Threads,
 		); err != nil {
 			return nil, err
 		}
@@ -652,6 +679,20 @@ type SetStepContextParams struct {
 
 func (q *Queries) SetStepContext(ctx context.Context, arg SetStepContextParams) error {
 	_, err := q.db.Exec(ctx, setStepContext, arg.ID, arg.Context)
+	return err
+}
+
+const setStepThreads = `-- name: SetStepThreads :exec
+update steps
+set threads = array(
+    select distinct notices.about from notices
+    where notices.step_id = steps.id and notices.about is not null
+)
+where steps.id = $1
+`
+
+func (q *Queries) SetStepThreads(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setStepThreads, id)
 	return err
 }
 
@@ -731,7 +772,7 @@ func (q *Queries) SetThreadWaiting(ctx context.Context, arg SetThreadWaitingPara
 const startStep = `-- name: StartStep :one
 insert into steps (project_id, thread_id, provider, model, effort, attempt)
 values ($1, $2, $3, $4, $5, $6)
-returning id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at
+returning id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads
 `
 
 type StartStepParams struct {
@@ -770,6 +811,7 @@ func (q *Queries) StartStep(ctx context.Context, arg StartStepParams) (Step, err
 		&i.Attempt,
 		&i.StartedAt,
 		&i.EndedAt,
+		&i.Threads,
 	)
 	return i, err
 }
@@ -900,7 +942,7 @@ func (q *Queries) ThreadReports(ctx context.Context, arg ThreadReportsParams) ([
 }
 
 const threadSteps = `-- name: ThreadSteps :many
-select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at from steps where thread_id = $1 and state <> 'retry' order by seq
+select id, seq, project_id, thread_id, provider, model, effort, state, summary, output, log, error, context, attempt, started_at, ended_at, threads from steps where thread_id = $1 and state <> 'retry' order by seq
 `
 
 func (q *Queries) ThreadSteps(ctx context.Context, threadID *uuid.UUID) ([]Step, error) {
@@ -929,6 +971,7 @@ func (q *Queries) ThreadSteps(ctx context.Context, threadID *uuid.UUID) ([]Step,
 			&i.Attempt,
 			&i.StartedAt,
 			&i.EndedAt,
+			&i.Threads,
 		); err != nil {
 			return nil, err
 		}
@@ -1076,7 +1119,7 @@ func (q *Queries) UnreadMessages(ctx context.Context, arg UnreadMessagesParams) 
 }
 
 const unreadNotices = `-- name: UnreadNotices :many
-select id, seq, project_id, thread_id, body, step_id, created_at from notices
+select id, seq, project_id, thread_id, body, step_id, created_at, about from notices
 where project_id = $1 and thread_id is not distinct from $2 and step_id is null
 order by seq
 `
@@ -1103,6 +1146,7 @@ func (q *Queries) UnreadNotices(ctx context.Context, arg UnreadNoticesParams) ([
 			&i.Body,
 			&i.StepID,
 			&i.CreatedAt,
+			&i.About,
 		); err != nil {
 			return nil, err
 		}

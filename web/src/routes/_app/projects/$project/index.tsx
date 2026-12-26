@@ -1,9 +1,9 @@
+import { IconLayoutSidebarRight, IconSettings } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
 import { SegmentedControl } from "@zehin/ui/segmented-control"
 import { Tooltip } from "@zehin/ui/tooltip"
-import { PanelRight, Settings } from "lucide-react"
 import { useState } from "react"
 import { chat, projectOf } from "../../../../api"
 import { useCommand } from "../../../../commands"
@@ -60,7 +60,7 @@ function ProjectScreen() {
             aria-label="Project settings"
             render={<Link to="/projects/$project/settings" params={{ project }} />}
           >
-            <Settings aria-hidden="true" />
+            <IconSettings aria-hidden="true" />
           </Button>
         </Tooltip>
         <Tooltip text={pane} shortcut="mod+i">
@@ -72,7 +72,7 @@ function ProjectScreen() {
             className="relative max-md:hidden"
             onClick={toggle}
           >
-            <PanelRight aria-hidden="true" />
+            <IconLayoutSidebarRight aria-hidden="true" />
             {waits && <span className="absolute top-1 right-1 size-1.5 rounded-full bg-accent" />}
           </Button>
         </Tooltip>

@@ -1,18 +1,18 @@
+import { IconArrowLeft, IconArrowsDiagonal, IconArrowsDiagonalMinimize2, IconDots } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zehin/ui/menu"
 import { ScrollArea } from "@zehin/ui/scroll-area"
 import { Tooltip } from "@zehin/ui/tooltip"
-import { ArrowLeft, Ellipsis, Maximize2, Minimize2 } from "lucide-react"
 import { api, knowledge, type Thread, type ThreadView, threadOf, threads } from "../api"
 import { useCommand } from "../commands"
-import { statusDot, statuses, statusLabel } from "../status"
+import { StatusMark, statuses, statusLabel } from "../status"
 import { formatTime } from "../time"
 import { Composer } from "./composer"
 import { DraftProvider } from "./draft"
 import { Files } from "./files"
-import { ThreadLine } from "./lines"
+import { ThreadRef } from "./lines"
 import { Timeline } from "./timeline"
 
 export function ThreadList({ project }: { project: string }) {
@@ -33,9 +33,11 @@ export function ThreadList({ project }: { project: string }) {
               <h3 className="px-1 text-muted text-xs">
                 {statusLabel[status]} · {group.length}
               </h3>
-              <ul className="flex flex-col gap-1">
+              <ul>
                 {group.map((thread) => (
-                  <ThreadLine key={thread.id} project={project} thread={thread} />
+                  <li key={thread.id}>
+                    <ThreadRef row project={project} thread={thread} />
+                  </li>
                 ))}
               </ul>
             </section>
@@ -117,14 +119,14 @@ function Header({ project, thread, wide }: { project: string; thread: Thread; wi
             aria-label="Back to the project"
             render={<Link to="/projects/$project" params={{ project }} search={{ tab: "threads" }} />}
           >
-            <ArrowLeft aria-hidden="true" />
+            <IconArrowLeft aria-hidden="true" />
           </Button>
         </Tooltip>
 
         <h2 className="min-w-0 flex-1 truncate font-semibold">{thread.name}</h2>
 
         <span className="flex shrink-0 items-center gap-1.5 text-muted text-xs">
-          <span aria-hidden="true" className={`size-2 rounded-full ${statusDot[thread.status]}`} />
+          <StatusMark status={thread.status} />
           {statusLabel[thread.status]}
         </span>
 
@@ -142,13 +144,13 @@ function Header({ project, thread, wide }: { project: string; thread: Thread; wi
               />
             }
           >
-            {wide ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+            {wide ? <IconArrowsDiagonalMinimize2 aria-hidden="true" /> : <IconArrowsDiagonal aria-hidden="true" />}
           </Button>
         </Tooltip>
 
         <Menu>
           <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="Thread actions" />}>
-            <Ellipsis aria-hidden="true" />
+            <IconDots aria-hidden="true" />
           </MenuTrigger>
           <MenuContent align="end">
             <MenuItem onSelect={toggle}>{resolved ? "Reopen" : "Resolve"}</MenuItem>

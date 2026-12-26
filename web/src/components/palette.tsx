@@ -14,7 +14,7 @@ import { Kbd, useShortcut } from "@zehin/ui/shortcuts"
 import { useState } from "react"
 import { inbox, type Project, projects, threads } from "../api"
 import { commands } from "../commands"
-import { statusDot, statuses, statusLabel } from "../status"
+import { StatusMark, statuses, statusLabel } from "../status"
 import { settings } from "./settings-layout"
 import { Dot } from "./sidebar"
 
@@ -121,9 +121,11 @@ function Threads({ project, all }: { project: string; all: boolean }) {
           label={thread.name}
           render={<Link to="/projects/$project" params={{ project }} search={{ thread: thread.id }} />}
         >
-          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${statusDot[thread.status]}`} />
           <span className={name}>{thread.name}</span>
-          <span className="shrink-0 text-muted text-xs">{statusLabel[thread.status]}</span>
+          <span className="flex shrink-0 items-center gap-1.5 text-muted text-xs">
+            <StatusMark status={thread.status} />
+            {statusLabel[thread.status]}
+          </span>
         </CommandItem>
       ))}
     </CommandGroup>

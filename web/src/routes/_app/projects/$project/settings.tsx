@@ -1,3 +1,4 @@
+import { IconArrowLeft } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router"
 import { accounts, connections, connectors, projectOf } from "../../../../api"
@@ -30,8 +31,14 @@ function ProjectSettings() {
       title={data.name}
       nav={
         <>
-          <Link to="/projects/$project" params={{ project }} className={sectionLink} activeOptions={{ exact: true }}>
-            ← Chat
+          <Link
+            to="/projects/$project"
+            params={{ project }}
+            className={`${sectionLink} flex items-center gap-1.5`}
+            activeOptions={{ exact: true }}
+          >
+            <IconArrowLeft aria-hidden="true" className="size-4" />
+            Chat
           </Link>
           <Link
             to="/projects/$project/settings"

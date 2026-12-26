@@ -103,8 +103,20 @@ where project_id = $1 and thread_id is not distinct from $2
 order by seq desc
 limit 1;
 
+-- name: SetStepThreads :exec
+update steps
+set threads = array(
+    select distinct notices.about from notices
+    where notices.step_id = steps.id and notices.about is not null
+)
+where steps.id = $1;
+
+-- name: AddStepThread :exec
+update steps set threads = array_append(threads, sqlc.arg(thread)::uuid)
+where id = sqlc.arg(id) and not sqlc.arg(thread)::uuid = any(threads);
+
 -- name: AddNotice :exec
-insert into notices (project_id, thread_id, body) values ($1, $2, $3);
+insert into notices (project_id, thread_id, about, body) values ($1, $2, $3, $4);
 
 -- name: UnreadMessages :many
 select * from messages

@@ -1,9 +1,9 @@
+import { IconDots, IconFileText, IconFolder, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Button } from "@zehin/ui/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zehin/ui/menu"
 import { Textarea } from "@zehin/ui/textarea"
 import { Tooltip } from "@zehin/ui/tooltip"
-import { Ellipsis, FileText, Folder, Pencil, Plus, Trash2 } from "lucide-react"
 import { type ReactNode, useRef, useState } from "react"
 import { api, type Entry, knowledge, type File as Saved } from "../api"
 import { upload } from "../upload"
@@ -130,9 +130,11 @@ function Editable({ text, empty, label, onSave, onDelete }: EditableProps) {
           <Button size="sm" variant="ghost" onClick={() => setDraft(null)}>
             Cancel
           </Button>
-          <Button size="sm" variant="primary" onClick={save}>
-            Save
-          </Button>
+          <Tooltip text="Save" shortcut="mod+enter">
+            <Button size="sm" variant="primary" onClick={save}>
+              Save
+            </Button>
+          </Tooltip>
         </div>
       </div>
     )
@@ -148,13 +150,13 @@ function Editable({ text, empty, label, onSave, onDelete }: EditableProps) {
       <div className="flex shrink-0 opacity-0 focus-within:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100">
         <Tooltip text="Edit">
           <Button variant="ghost" size="icon" aria-label={`Edit: ${label}`} onClick={() => setDraft(text)}>
-            <Pencil aria-hidden="true" />
+            <IconPencil aria-hidden="true" />
           </Button>
         </Tooltip>
         {onDelete && (
           <Tooltip text="Delete">
             <Button variant="ghost" size="icon" aria-label={`Delete: ${label}`} onClick={onDelete}>
-              <Trash2 aria-hidden="true" />
+              <IconTrash aria-hidden="true" />
             </Button>
           </Tooltip>
         )}
@@ -201,7 +203,7 @@ function FilesSection({ project, files }: { project: string; files: Saved[] }) {
       action={
         <Menu>
           <MenuTrigger render={<Button variant="ghost" size="icon" aria-label="Add files" />}>
-            <Plus aria-hidden="true" />
+            <IconPlus aria-hidden="true" />
           </MenuTrigger>
           <MenuContent align="end">
             <MenuItem onSelect={() => filePicker.current?.click()}>Upload files</MenuItem>
@@ -265,7 +267,7 @@ function Row({ project, file }: { project: string; file: Saved }) {
   const path = { project, file: file.id }
   const address = `/api/projects/${project}/files/${file.id}/content`
   const image = file.mediaType.startsWith("image/")
-  const Icon = file.folder ? Folder : FileText
+  const Icon = file.folder ? IconFolder : IconFileText
 
   return (
     <div className="group/file flex h-7 items-center gap-1.5 rounded-md px-1 hover:bg-hover pointer-coarse:h-10">
@@ -304,7 +306,7 @@ function Row({ project, file }: { project: string; file: Saved }) {
             />
           }
         >
-          <Ellipsis aria-hidden="true" />
+          <IconDots aria-hidden="true" />
         </MenuTrigger>
         <MenuContent align="end">
           <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>

@@ -151,7 +151,11 @@ func (c *Core) start(ctx context.Context, conv conversation) error {
 			return err
 		}
 
-		return queries.ReadNotices(ctx, db.ReadNoticesParams{ProjectID: conv.project, ThreadID: conv.thread, StepID: &step.ID})
+		if err := queries.ReadNotices(ctx, db.ReadNoticesParams{ProjectID: conv.project, ThreadID: conv.thread, StepID: &step.ID}); err != nil {
+			return err
+		}
+
+		return queries.SetStepThreads(ctx, step.ID)
 	})
 	if errors.Is(err, errNothing) || isDuplicate(err) {
 		return nil
@@ -437,21 +441,26 @@ func (c *Core) deliver(ctx context.Context, r *run, text string) {
 		author = "thread"
 	}
 
+	c.post(ctx, r, r.conv, author, text)
+
+	if r.thread != nil {
+		c.leaveAbout(ctx, *r.thread, fmt.Sprintf("Thread %q (%s) reported:\n%s", r.thread.Name, r.thread.ID, text))
+		c.wake(conversation{project: r.conv.project})
+	}
+}
+
+func (c *Core) post(ctx context.Context, r *run, conv conversation, author, text string) {
 	c.queries.SaveMessage(ctx, db.SaveMessageParams{
 		ID:        uuid.New(),
-		ProjectID: r.conv.project,
-		ThreadID:  r.conv.thread,
+		ProjectID: conv.project,
+		ThreadID:  conv.thread,
 		Author:    author,
 		Body:      text,
 		Quotes:    json.RawMessage("[]"),
 		Mentions:  json.RawMessage("[]"),
 		StepID:    &r.step.ID,
 	})
-	c.changed(r.conv)
-
-	if r.thread != nil {
-		c.tell(ctx, conversation{project: r.conv.project}, fmt.Sprintf("Thread %q (%s) reported:\n%s", r.thread.Name, r.thread.ID, text))
-	}
+	c.changed(conv)
 }
 
 func (c *Core) requeue(ctx context.Context, r *run, state, problem string) {
@@ -530,8 +539,15 @@ func (c *Core) tell(ctx context.Context, conv conversation, text string) {
 }
 
 func (c *Core) leave(ctx context.Context, conv conversation, text string) {
-	err := c.queries.AddNotice(ctx, db.AddNoticeParams{ProjectID: conv.project, ThreadID: conv.thread, Body: text})
-	if err != nil {
+	c.notice(ctx, db.AddNoticeParams{ProjectID: conv.project, ThreadID: conv.thread, Body: text})
+}
+
+func (c *Core) leaveAbout(ctx context.Context, thread db.Thread, text string) {
+	c.notice(ctx, db.AddNoticeParams{ProjectID: thread.ProjectID, About: &thread.ID, Body: text})
+}
+
+func (c *Core) notice(ctx context.Context, notice db.AddNoticeParams) {
+	if err := c.queries.AddNotice(ctx, notice); err != nil {
 		slog.Error("notice was not saved", "error", err)
 	}
 }
@@ -663,7 +679,7 @@ func (r *run) summary() string {
 	var order []string
 
 	for _, call := range r.log {
-		if call.Name == "" {
+		if call.Name == "" || onThreads[call.Name] {
 			continue
 		}
 

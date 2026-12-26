@@ -1,3 +1,4 @@
+import { IconInbox, IconListDetails } from "@tabler/icons-react"
 import {
   createFileRoute,
   Link,
@@ -9,11 +10,12 @@ import {
   useSearch,
 } from "@tanstack/react-router"
 import { useShortcut } from "@zehin/ui/shortcuts"
-import { Inbox, LayoutList } from "lucide-react"
 import { useRef } from "react"
 import { inbox, isSignedOut, projects, session } from "../api"
+import { useMessageKeys } from "../components/message"
 import { Palette } from "../components/palette"
 import { useRequestKeys } from "../components/request-card"
+import { useHints } from "../components/shortcuts"
 import { Sidebar } from "../components/sidebar"
 import { useEvents } from "../events"
 
@@ -40,6 +42,8 @@ export const Route = createFileRoute("/_app")({
 function App() {
   useEvents()
   useRequestKeys()
+  useMessageKeys()
+  useHints()
 
   const navigate = useNavigate()
   const { project } = useParams({ strict: false })
@@ -70,11 +74,11 @@ function App() {
 
       <nav aria-label="Main" className="flex shrink-0 border-line border-t pb-[env(safe-area-inset-bottom)] md:hidden">
         <Link to="/inbox" className={bar}>
-          <Inbox aria-hidden="true" className="size-5" />
+          <IconInbox aria-hidden="true" className="size-5" />
           Inbox
         </Link>
         <Link to="/projects" className={bar}>
-          <LayoutList aria-hidden="true" className="size-5" />
+          <IconListDetails aria-hidden="true" className="size-5" />
           Projects
         </Link>
       </nav>

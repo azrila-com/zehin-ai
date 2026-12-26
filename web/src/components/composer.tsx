@@ -1,3 +1,11 @@
+import {
+  IconArrowUp,
+  IconCornerUpLeft,
+  IconPaperclip,
+  IconPlayerStopFilled,
+  IconTrash,
+  IconX,
+} from "@tabler/icons-react"
 import { useQueryClient } from "@tanstack/react-query"
 import { useSearch } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
@@ -6,8 +14,15 @@ import { MentionInput } from "@zehin/ui/mention-input"
 import { Popover, PopoverContent } from "@zehin/ui/popover"
 import { useShortcut } from "@zehin/ui/shortcuts"
 import { Tooltip } from "@zehin/ui/tooltip"
-import { ArrowUp, CornerUpLeft, Paperclip, Square, Trash2, X } from "lucide-react"
-import { type ClipboardEvent, type DragEvent, type KeyboardEvent, type ReactNode, useRef, useState } from "react"
+import {
+  type ClipboardEvent,
+  type DragEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react"
 import {
   api,
   type Chat,
@@ -73,6 +88,10 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
   useShortcut(current ? "c" : null, () => field.current?.focus())
   useCommand(current && running ? "Stop the step" : null, stop, "mod+.")
 
+  useEffect(() => {
+    if (draft.reply) field.current?.focus()
+  }, [draft.reply])
+
   async function search(query: string, { signal }: { signal: AbortSignal }) {
     const response = await fetch(`/api/projects/${project}/mentions?search=${encodeURIComponent(query)}`, { signal })
     const found = (await response.json()) as Mention[]
@@ -133,6 +152,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
       thread: thread ?? null,
       author: "owner",
       replyTo: sent.replyTo ?? null,
+      step: null,
       files: [],
       queued: true,
       at: new Date().toISOString(),
@@ -187,7 +207,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
   const stopButton = (
     <Tooltip text="Stop the step" shortcut={current ? "mod+." : undefined}>
       <Button size="icon" aria-label="Stop the step" onClick={stop}>
-        <Square aria-hidden="true" />
+        <IconPlayerStopFilled aria-hidden="true" />
       </Button>
     </Tooltip>
   )
@@ -212,7 +232,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
         >
           {draft.reply && (
             <p className="flex items-center gap-2 rounded-md bg-hover py-0.5 pr-0.5 pl-2 text-muted">
-              <CornerUpLeft aria-hidden="true" className="size-3.5 shrink-0" />
+              <IconCornerUpLeft aria-hidden="true" className="size-3.5 shrink-0" />
               <span className="min-w-0 flex-1 truncate">“{draft.reply.body}”</span>
               <Button
                 variant="ghost"
@@ -221,7 +241,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
                 className="size-6"
                 onClick={() => draft.setReply(null)}
               >
-                <X aria-hidden="true" />
+                <IconX aria-hidden="true" />
               </Button>
             </p>
           )}
@@ -291,7 +311,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
             />
             <Tooltip text="Attach files">
               <Button variant="ghost" size="icon" aria-label="Attach files" onClick={() => picker.current?.click()}>
-                <Paperclip aria-hidden="true" />
+                <IconPaperclip aria-hidden="true" />
               </Button>
             </Tooltip>
 
@@ -303,7 +323,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
                 stopButton
               ) : (
                 <Button type="submit" variant="primary" size="icon" aria-label="Send">
-                  <ArrowUp aria-hidden="true" />
+                  <IconArrowUp aria-hidden="true" />
                 </Button>
               )}
             </div>
@@ -318,7 +338,6 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
           anchor={draft.target?.range}
           side="top"
           align="start"
-          initialFocus={draft.target?.quote ? undefined : "none"}
           className="flex w-96 max-w-[calc(100vw-2rem)] flex-col gap-1.5"
         >
           {draft.target && (
@@ -326,6 +345,7 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
               key={draft.target.quote?.id}
               target={draft.target}
               onSend={(quote) => deliver({ body: "", quotes: [quote], mentions: [], files: [] })}
+              onDone={() => field.current?.focus()}
             />
           )}
         </PopoverContent>
@@ -334,10 +354,16 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
   )
 }
 
-function Answer({ target, onSend }: { target: Target; onSend: (quote: Quote) => void }) {
+function Answer({ target, onSend, onDone }: { target: Target; onSend: (quote: Quote) => void; onDone: () => void }) {
   const draft = useDraft()
+  const field = useRef<HTMLInputElement>(null)
   const [note, setNote] = useState(target.quote?.note ?? "")
   const text = note.trim()
+
+  useShortcut("mod+c", () => navigator.clipboard.writeText(target.text), {
+    layer: field,
+    when: () => field.current?.selectionStart === field.current?.selectionEnd,
+  })
 
   function keep() {
     if (target.quote) draft.editQuote(target.quote.id, text)
@@ -362,6 +388,7 @@ function Answer({ target, onSend }: { target: Target; onSend: (quote: Quote) => 
   function done() {
     document.getSelection()?.removeAllRanges()
     draft.close()
+    onDone()
   }
 
   function press(event: KeyboardEvent) {
@@ -381,6 +408,7 @@ function Answer({ target, onSend }: { target: Target; onSend: (quote: Quote) => 
 
       <div className="flex items-center gap-1">
         <Input
+          ref={field}
           bare
           aria-label="Answer this part"
           placeholder="Answer this part"
@@ -393,7 +421,7 @@ function Answer({ target, onSend }: { target: Target; onSend: (quote: Quote) => 
         {target.quote ? (
           <Tooltip text="Delete">
             <Button variant="ghost" size="icon" aria-label="Delete the answer" onClick={remove}>
-              <Trash2 aria-hidden="true" />
+              <IconTrash aria-hidden="true" />
             </Button>
           </Tooltip>
         ) : (
@@ -413,7 +441,7 @@ function Answer({ target, onSend }: { target: Target; onSend: (quote: Quote) => 
             focusableWhenDisabled
             onClick={send}
           >
-            <ArrowUp aria-hidden="true" />
+            <IconArrowUp aria-hidden="true" />
           </Button>
         </Tooltip>
       </div>
@@ -431,7 +459,7 @@ function Removable({ label, onRemove, children }: { label: string; onRemove: () 
         onClick={onRemove}
         className="absolute -top-1.5 -right-1.5 grid size-5 cursor-default place-items-center rounded-full border border-line bg-surface text-muted opacity-0 outline-ink hover:text-ink focus-visible:opacity-100 focus-visible:outline-2 group-hover/item:opacity-100 pointer-coarse:opacity-100"
       >
-        <X aria-hidden="true" className="size-3" />
+        <IconX aria-hidden="true" className="size-3" />
       </button>
     </li>
   )

@@ -1218,6 +1218,11 @@ export interface components {
             replyTo: string | null;
             /** Format: int64 */
             seq: number;
+            /**
+             * Format: uuid
+             * @description Step that wrote the message. For a message of the owner, the step that read it.
+             */
+            step: string | null;
             /** Format: uuid */
             thread: string | null;
         };
@@ -1470,10 +1475,12 @@ export interface components {
             startedAt: string;
             /** @enum {string} */
             state: "running" | "done" | "stopped" | "failed" | "limited";
-            /** @description What the step did with its tools, in plain words. Empty when it used none. */
+            /** @description What the step did with its tools, in plain words. Empty when it used none or only tools for threads. */
             summary: string;
             /** Format: uuid */
             thread: string | null;
+            /** @description Threads that the step is about. It read their reports or named them in a tool call. */
+            threads: string[];
         };
         StepDetails: {
             /** @description Tool calls of the step with their inputs and outputs */
@@ -1495,10 +1502,12 @@ export interface components {
             startedAt: string;
             /** @enum {string} */
             state: "running" | "done" | "stopped" | "failed" | "limited";
-            /** @description What the step did with its tools, in plain words. Empty when it used none. */
+            /** @description What the step did with its tools, in plain words. Empty when it used none or only tools for threads. */
             summary: string;
             /** Format: uuid */
             thread: string | null;
+            /** @description Threads that the step is about. It read their reports or named them in a tool call. */
+            threads: string[];
         };
         SubscribeInputBody: {
             auth: string;

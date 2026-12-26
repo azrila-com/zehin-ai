@@ -1,3 +1,4 @@
+import { IconInbox, IconPlus } from "@tabler/icons-react"
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
@@ -5,7 +6,6 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@zehin/ui/dia
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@zehin/ui/menu"
 import { Kbd } from "@zehin/ui/shortcuts"
 import { Tooltip } from "@zehin/ui/tooltip"
-import { Inbox, Plus } from "lucide-react"
 import { useState } from "react"
 import { inbox, type Project, projects, version } from "../api"
 import { useCommand } from "../commands"
@@ -33,7 +33,7 @@ export function Sidebar({ className }: { className: string }) {
 
       <nav className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-auto">
         <Link to="/inbox" className={item}>
-          <Inbox aria-hidden="true" className="size-4" />
+          <IconInbox aria-hidden="true" className="size-4" />
           <span className="flex-1">Inbox</span>
           {waiting.length > 0 && <span className="text-accent text-xs tabular-nums">{waiting.length}</span>}
         </Link>
@@ -76,7 +76,7 @@ function NewProject() {
     <Dialog open={open} onOpenChange={setOpen}>
       <Tooltip text="New project">
         <DialogTrigger render={<Button variant="ghost" size="icon" aria-label="New project" />}>
-          <Plus aria-hidden="true" />
+          <IconPlus aria-hidden="true" />
         </DialogTrigger>
       </Tooltip>
       <DialogContent>

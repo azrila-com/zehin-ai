@@ -11,7 +11,7 @@ const variants = {
 const sizes = {
   md: "h-8 px-3 pointer-coarse:h-10 pointer-coarse:px-4",
   sm: "h-7 px-2 pointer-coarse:h-9 pointer-coarse:px-3",
-  icon: "size-7 pointer-coarse:size-9 [&_svg]:size-4",
+  icon: "h-7 min-w-7 px-1.5 pointer-coarse:h-9 pointer-coarse:min-w-9 [&_svg]:size-4",
 }
 
 type Props = Omit<ButtonProps, "className"> & {

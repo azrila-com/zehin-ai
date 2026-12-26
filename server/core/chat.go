@@ -33,6 +33,7 @@ type Message struct {
 	Author   string     `json:"author" enum:"owner,coordinator,thread"`
 	Body     string     `json:"body"`
 	ReplyTo  *uuid.UUID `json:"replyTo"`
+	Step     *uuid.UUID `json:"step" doc:"Step that wrote the message. For a message of the owner, the step that read it."`
 	Quotes   []Quote    `json:"quotes" nullable:"false"`
 	Mentions []Mention  `json:"mentions" nullable:"false"`
 	Files    []File     `json:"files" nullable:"false"`
@@ -213,7 +214,7 @@ func (c *Core) sendMessage(ctx context.Context, in *sendMessageInput) (*struct{}
 			return nil, err
 		}
 
-		c.leave(ctx, conversation{project: in.Project}, fmt.Sprintf("The owner wrote to thread %s directly:\n%s", quoted(thread), c.render(ctx, message)))
+		c.leaveAbout(ctx, thread, fmt.Sprintf("The owner wrote to thread %s directly:\n%s", quoted(thread), c.render(ctx, message)))
 	}
 
 	c.changed(conv)
@@ -284,6 +285,7 @@ func (c *Core) presentMessages(ctx context.Context, rows []db.Message) ([]Messag
 			Author:  row.Author,
 			Body:    row.Body,
 			ReplyTo: row.ReplyTo,
+			Step:    row.StepID,
 			Files:   append([]File{}, files[row.ID]...),
 			Queued:  row.Author == "owner" && row.StepID == nil,
 			At:      row.CreatedAt,

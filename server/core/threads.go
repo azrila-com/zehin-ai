@@ -30,17 +30,18 @@ type Thread struct {
 }
 
 type Step struct {
-	ID        uuid.UUID  `json:"id"`
-	Seq       int64      `json:"seq"`
-	Thread    *uuid.UUID `json:"thread"`
-	State     string     `json:"state" enum:"running,done,stopped,failed,limited"`
-	Summary   string     `json:"summary" doc:"What the step did with its tools, in plain words. Empty when it used none."`
-	Provider  string     `json:"provider" enum:"claude,codex"`
-	Model     string     `json:"model" example:"Claude Code · Opus 5.6 · High"`
-	Output    string     `json:"output" doc:"Text of the step. A list has it only for a running step."`
-	Error     *string    `json:"error"`
-	StartedAt time.Time  `json:"startedAt"`
-	EndedAt   *time.Time `json:"endedAt"`
+	ID        uuid.UUID   `json:"id"`
+	Seq       int64       `json:"seq"`
+	Thread    *uuid.UUID  `json:"thread"`
+	State     string      `json:"state" enum:"running,done,stopped,failed,limited"`
+	Summary   string      `json:"summary" doc:"What the step did with its tools, in plain words. Empty when it used none or only tools for threads."`
+	Threads   []uuid.UUID `json:"threads" nullable:"false" doc:"Threads that the step is about. It read their reports or named them in a tool call."`
+	Provider  string      `json:"provider" enum:"claude,codex"`
+	Model     string      `json:"model" example:"Claude Code · Opus 5.6 · High"`
+	Output    string      `json:"output" doc:"Text of the step. A list has it only for a running step."`
+	Error     *string     `json:"error"`
+	StartedAt time.Time   `json:"startedAt"`
+	EndedAt   *time.Time  `json:"endedAt"`
 }
 
 type StepDetails struct {
@@ -204,7 +205,7 @@ func (c *Core) resolveThread(ctx context.Context, in *threadID) (*struct{}, erro
 	}
 
 	c.removeEnvironment(ctx, thread)
-	c.leave(ctx, conversation{project: thread.ProjectID}, "The owner resolved thread "+quoted(thread)+"."+c.publication(ctx, thread))
+	c.leaveAbout(ctx, thread, "The owner resolved thread "+quoted(thread)+"."+c.publication(ctx, thread))
 	c.changedRequests(thread.ProjectID)
 
 	return nil, nil
@@ -363,6 +364,7 @@ func presentStep(row db.Step) Step {
 		Thread:    row.ThreadID,
 		State:     row.State,
 		Summary:   row.Summary,
+		Threads:   append([]uuid.UUID{}, row.Threads...),
 		Provider:  row.Provider,
 		Model:     providers.Choice{Provider: row.Provider, Model: row.Model, Effort: row.Effort}.Name(),
 		Error:     row.Error,

@@ -1,7 +1,7 @@
-import { PopoverContent as ContentPart, Popover } from "@ui-sdk/react/popover"
+import { PopoverContent as ContentPart, Popover, PopoverTrigger } from "@ui-sdk/react/popover"
 import { cn, type Styled } from "./cn"
 
-export { Popover }
+export { Popover, PopoverTrigger }
 
 export function PopoverContent({ className, ...props }: Styled<typeof ContentPart>) {
   return (

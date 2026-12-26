@@ -38,6 +38,47 @@
 }
 
 @layer components {
+  [data-hint]::after {
+    --open: 0;
+
+    content: attr(data-hint) / "";
+    max-width: calc(var(--open) * 5rem);
+    margin-left: calc((var(--open) - 1) * 0.375rem);
+    overflow: hidden;
+    border: calc(var(--open) * 1px) solid currentColor;
+    border-radius: 0.25rem;
+    padding-inline: calc(var(--open) * 0.25rem);
+    font-family: system-ui;
+    font-size: 0.75rem;
+    line-height: 1rem;
+    white-space: nowrap;
+    opacity: calc(var(--open) * 0.6);
+    transition: 80ms ease-in;
+    transition-property: max-width, margin, border-width, padding, opacity;
+  }
+
+  :root[data-hints] [data-hint]::after {
+    --open: 1;
+
+    transition-duration: 120ms;
+    transition-timing-function: ease-out;
+  }
+
+  :root [data-hint][data-disabled]::after,
+  :root [data-message]:not(:hover, [data-latest]) [data-hint]::after,
+  :root:has([data-thread]) [data-latest]:not(:hover, [data-thread] *) [data-hint]::after,
+  :root:has([data-message]:hover) [data-latest]:not(:hover) [data-hint]::after,
+  :root:has([data-code]:hover) [data-message] > footer [data-action="copy"]::after,
+  :root[data-selecting] [data-hint][data-action="copy"]::after {
+    --open: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-hint]::after {
+      transition-property: none;
+    }
+  }
+
   .markdown {
     overflow-wrap: anywhere;
 

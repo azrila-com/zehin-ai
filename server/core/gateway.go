@@ -35,14 +35,7 @@ var titles = map[string]string{
 	"list_connections":  "Listed the connections",
 	"ask_for_resources": "Asked for resources",
 	"list_requests":     "Listed the requests",
-	"start_thread":      "Started a thread",
-	"message_thread":    "Wrote to a thread",
-	"stop_thread":       "Stopped a thread",
-	"resolve_thread":    "Resolved a thread",
-	"list_threads":      "Listed the threads",
-	"read_thread":       "Read a thread",
 	"list_models":       "Listed the models",
-	"set_thread_model":  "Changed the model of a thread",
 	"save_goal":         "Saved the goal",
 	"save_instruction":  "Saved an instruction",
 	"save_memory":       "Saved a memory entry",
@@ -55,6 +48,16 @@ var titles = map[string]string{
 	"delete_task":       "Deleted a task",
 	"list_tasks":        "Listed the tasks",
 	"propose_check":     "Proposed a periodic check",
+}
+
+var onThreads = map[string]bool{
+	"start_thread":     true,
+	"message_thread":   true,
+	"stop_thread":      true,
+	"resolve_thread":   true,
+	"list_threads":     true,
+	"read_thread":      true,
+	"set_thread_model": true,
 }
 
 func (c *Core) gateway() http.Handler {

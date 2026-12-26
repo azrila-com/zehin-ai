@@ -1,3 +1,4 @@
+import { formatShortcut } from "@ui-sdk/react/shortcuts"
 import { Tooltip as Part, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip"
 import type { ComponentProps, ReactElement } from "react"
 import { Kbd } from "./shortcuts"
@@ -9,9 +10,11 @@ type Props = Pick<ComponentProps<typeof TooltipContent>, "side"> & {
 }
 
 export function Tooltip({ text, shortcut, side, children }: Props) {
+  const hint = shortcut?.startsWith("mod+") ? formatShortcut(shortcut) : undefined
+
   return (
     <Part delay={300} shortcut={shortcut}>
-      <TooltipTrigger render={children} />
+      <TooltipTrigger render={children} data-hint={hint} />
       <TooltipContent
         side={side}
         sideOffset={6}

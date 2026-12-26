@@ -4,9 +4,9 @@ packages:
   - desktop
 
 catalog:
+  "@tabler/icons-react": ^3.62.0
   "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
-  lucide-react: ^1.95.0
   react: ^19.3.1
   react-dom: ^19.3.1
   tailwindcss: ^4.3.5

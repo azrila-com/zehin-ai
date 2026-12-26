@@ -1,3 +1,4 @@
+import { IconCheck, IconSelector } from "@tabler/icons-react"
 import type { ChangeDetails } from "@ui-sdk/core"
 import {
   Select as Part,
@@ -10,7 +11,6 @@ import {
   SelectValue,
   type SelectValueChangeReason,
 } from "@ui-sdk/react/select"
-import { Check, ChevronsUpDown } from "lucide-react"
 import { cn } from "./cn"
 import { box } from "./input"
 
@@ -46,7 +46,7 @@ export function Select({ "aria-label": label, className, compact, items, groups 
         )}
       >
         <SelectValue className="truncate" />
-        <ChevronsUpDown aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
+        <IconSelector aria-hidden="true" className="size-3.5 shrink-0 text-muted" />
       </SelectTrigger>
       <SelectContent
         sideOffset={4}
@@ -74,7 +74,7 @@ function option(item: Item) {
     >
       {item.label}
       <SelectItemIndicator>
-        <Check aria-hidden="true" className="size-3.5" />
+        <IconCheck aria-hidden="true" className="size-3.5" />
       </SelectItemIndicator>
     </SelectItem>
   )

@@ -101,6 +101,7 @@ type Notice struct {
 	Body      string
 	StepID    *uuid.UUID
 	CreatedAt time.Time
+	About     *uuid.UUID
 }
 
 type Owner struct {
@@ -211,6 +212,7 @@ type Step struct {
 	Attempt   int32
 	StartedAt time.Time
 	EndedAt   *time.Time
+	Threads   []uuid.UUID
 }
 
 type Task struct {
