@@ -45,6 +45,7 @@ type Props = {
   running: boolean
   placeholder: string
   onSend: () => void
+  dock?: ReactNode
   children?: ReactNode
 }
 
@@ -60,7 +61,7 @@ const kinds: Record<Mention["kind"], string> = {
   folder: "Folder",
 }
 
-export function Composer({ project, thread, running, placeholder, onSend, children }: Props) {
+export function Composer({ project, thread, running, placeholder, onSend, dock, children }: Props) {
   const queryClient = useQueryClient()
   const draft = useDraft()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -230,8 +231,10 @@ export function Composer({ project, thread, running, placeholder, onSend, childr
         onDragLeave={() => setDragging(false)}
         onDrop={drop}
       >
+        {dock}
+
         <div
-          className={`flex flex-col gap-2 rounded-xl border bg-surface p-2 outline-ink has-[textarea:focus-visible]:outline-2 ${dragging ? "border-accent border-dashed" : "border-edge"}`}
+          className={`flex flex-col gap-2 rounded-xl border bg-surface p-2 outline-ink has-[textarea:focus-visible]:outline-2 ${dock ? "rounded-t-none border-t-0" : ""} ${dragging ? "border-accent border-dashed" : "border-edge"}`}
         >
           {draft.reply && (
             <p className="flex items-center gap-2 rounded-md bg-hover py-0.5 pr-0.5 pl-2 text-muted">

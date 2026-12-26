@@ -14,6 +14,7 @@ import { Composer } from "./composer"
 import { DraftProvider } from "./draft"
 import { Files } from "./files"
 import { ThreadRef } from "./lines"
+import { RequestQueue } from "./request-card"
 import { Timeline } from "./timeline"
 
 export function ThreadList({ project }: { project: string }) {
@@ -54,6 +55,7 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
   const { data: saved } = useSuspenseQuery(knowledge(project))
   const [scroll] = useState(createScrollAreaController)
   const delivered = saved.files.filter((file) => file.thread === thread && !file.message)
+  const waiting = data.requests.filter((request) => request.state === "open" || request.state === "chosen")
   const running = data.steps.some((step) => step.state === "running")
 
   return (
@@ -84,6 +86,7 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
           running={running}
           placeholder={`Write to ${data.thread.name}`}
           onSend={() => scroll.scrollToEnd()}
+          dock={waiting.length > 0 && <RequestQueue requests={waiting} />}
         />
       </div>
     </DraftProvider>

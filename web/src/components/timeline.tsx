@@ -1,7 +1,6 @@
 import type { Message, Note, Request, Step, Thread } from "../api"
-import { NoteLine, StepLine, ThreadLine } from "./lines"
+import { NoteLine, RequestLine, StepLine, ThreadLine } from "./lines"
 import { MessageItem } from "./message"
-import { RequestCard } from "./request-card"
 
 type Props = {
   project: string
@@ -24,11 +23,12 @@ export function Timeline({ project, messages, steps, requests, threads = [], not
   const names = new Map(threads.map((thread) => [thread.id, thread.name]))
   const latest = messages.at(-1)
   const concerned = new Map(steps.map((step) => [step.id, step.threads]))
+  const answered = requests.filter((request) => request.state !== "open" && request.state !== "chosen")
 
   const items: Item[] = [
     ...messages.map((message) => ({ seq: message.seq, message })),
     ...steps.map((step) => ({ seq: step.seq, step })),
-    ...requests.map((request) => ({ seq: request.seq, request })),
+    ...answered.map((request) => ({ seq: request.seq, request })),
     ...threads.map((thread) => ({ seq: thread.seq, thread })),
     ...notes.map((note) => ({ seq: note.seq, note })),
   ].sort((a, b) => a.seq - b.seq)
@@ -59,7 +59,7 @@ export function Timeline({ project, messages, steps, requests, threads = [], not
         if ("step" in item) return <StepLine key={item.step.id} project={project} step={item.step} always={everyStep} />
         if ("request" in item)
           return (
-            <RequestCard key={item.request.id} request={item.request} thread={names.get(item.request.thread ?? "")} />
+            <RequestLine key={item.request.id} request={item.request} thread={names.get(item.request.thread ?? "")} />
           )
         if ("thread" in item)
           return listed.has(item.thread) ? null : (

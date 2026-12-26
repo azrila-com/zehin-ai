@@ -5,11 +5,12 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "@zehin/ui/col
 import { Popover, PopoverContent, PopoverTrigger } from "@zehin/ui/popover"
 import { Tooltip } from "@zehin/ui/tooltip"
 import { useState } from "react"
-import { type Note, providers, type Step, stepOf, type Thread } from "../api"
+import { type Note, providers, type Request, type Step, stepOf, type Thread } from "../api"
 import { useWritten } from "../events"
 import { StatusMark, statusLabel } from "../status"
 import { formatTime } from "../time"
 import { Markdown } from "./markdown"
+import { decisionOf, RequestBody } from "./request-card"
 
 const line = "flex min-w-0 items-center gap-1.5 text-muted text-xs"
 
@@ -117,6 +118,55 @@ function Details({ project, step }: { project: string; step: string }) {
       {data.output && data.calls.length === 0 && <p className="text-muted">The step used no tool.</p>}
     </div>
   )
+}
+
+export function RequestLine({ request, thread }: { request: Request; thread?: string }) {
+  const { payload } = request
+  const context = [payload.connector, payload.account, thread].filter(Boolean).join(" · ")
+
+  return (
+    <li>
+      <Collapsible>
+        <CollapsibleTrigger className={`${line} group/step max-w-full`}>
+          <IconChevronRight
+            aria-hidden="true"
+            className="size-3.5 shrink-0 transition-transform group-data-open/step:rotate-90"
+          />
+          <span className="truncate">{told(request)}</span>
+        </CollapsibleTrigger>
+        <CollapsiblePanel className="pt-2 pl-5">
+          <div className="flex select-text flex-col gap-2 border-line border-l pl-3 text-xs">
+            {context && <p className="text-muted">{context}</p>}
+
+            <RequestBody request={request} />
+
+            {request.decision?.answer && <p className="whitespace-pre-wrap">{request.decision.answer}</p>}
+
+            {request.decision?.choice === "always" && (
+              <Link
+                to="/projects/$project/settings/access"
+                params={{ project: request.project }}
+                className="self-start text-muted underline underline-offset-2 hover:text-ink"
+              >
+                Open Access
+              </Link>
+            )}
+          </div>
+        </CollapsiblePanel>
+      </Collapsible>
+    </li>
+  )
+}
+
+function told(request: Request) {
+  const parts = request.payload.parts?.map(
+    (part) => `${part.label}: ${part.choice === "connect" ? "Connected" : "Declined"}`,
+  )
+
+  if (request.state === "held") return `${request.title} · Waits for the check after Restore.`
+  if (request.state === "closed") return `Closed · ${request.title} · ${request.outcome}`
+
+  return [decisionOf(request), request.title, ...(parts ?? []), request.outcome].filter(Boolean).join(" · ")
 }
 
 export function ThreadRef({ project, thread, row }: { project: string; thread: Thread; row?: boolean }) {
