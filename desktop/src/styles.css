@@ -14,6 +14,11 @@
   margin: 0;
 }
 
+html,
+body {
+  overscroll-behavior: none;
+}
+
 body {
   display: grid;
   min-height: 100vh;
@@ -25,6 +30,8 @@ body {
     13px / 20px system-ui,
     sans-serif;
   -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 main,

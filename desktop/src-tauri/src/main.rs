@@ -2,18 +2,31 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
 
+use objc2_app_kit::{NSWindow, NSWindowFrameAutosaveName};
 use tauri::ipc::CapabilityBuilder;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::TrayIconBuilder;
 use tauri::webview::NewWindowResponse;
 use tauri::{
-    AppHandle, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+    AppHandle, Env, Manager, RunEvent, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder,
+    WindowEvent,
 };
 use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_opener::OpenerExt;
 
 const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) ZehinDesktop/";
+
+const HIDDEN: &str = "--hidden";
+
+const CONTEXT_MENU: &str = r#"
+addEventListener("contextmenu", (event) => {
+  const selection = getSelection()
+  const selected = !selection.isCollapsed && selection.containsNode(event.target, true)
+
+  if (!selected && !event.target.closest("input, textarea")) event.preventDefault()
+})
+"#;
 
 struct Home(Url);
 
@@ -47,33 +60,52 @@ fn connect(app: AppHandle, address: String) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+#[tauri::command]
+fn show_window(app: AppHandle) {
+    show(&app)
+}
+
 fn main() {
     tauri::Builder::default()
+        .manage(restart_env())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show(app)
         }))
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_autostart::init(
             MacosLauncher::LaunchAgent,
-            None,
+            Some(vec![HIDDEN]),
         ))
         .plugin(
             tauri_plugin_opener::Builder::new()
                 .open_js_links_on_click(false)
                 .build(),
         )
+        .plugin(tauri_plugin_process::init())
         .manage(Server::default())
-        .invoke_handler(tauri::generate_handler![saved_address, connect])
+        .invoke_handler(tauri::generate_handler![
+            saved_address,
+            connect,
+            show_window
+        ])
         .setup(|app| {
+            if !tauri::is_dev() {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
+
             let navigating = app.handle().clone();
             let opening = app.handle().clone();
             let user_agent = format!("{USER_AGENT}{}", app.package_info().version);
+            let hidden = std::env::args().any(|arg| arg == HIDDEN);
 
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
                 .title("Zehin AI")
                 .inner_size(1200.0, 800.0)
                 .min_inner_size(380.0, 560.0)
+                .visible(!hidden)
                 .user_agent(&user_agent)
+                .initialization_script(CONTEXT_MENU)
                 .disable_drag_drop_handler()
                 .on_navigation(move |url| stays_inside(&navigating, url))
                 .on_new_window(move |url, _features| {
@@ -85,6 +117,8 @@ fn main() {
                     NewWindowResponse::Deny
                 })
                 .build()?;
+
+            remember_frame(&window)?;
 
             app.manage(Home(window.url()?));
 
@@ -156,7 +190,9 @@ fn trust(app: &AppHandle, server: &Url) -> tauri::Result<()> {
             .remote(origin)
             .local(false)
             .window("main")
-            .permission("notification:default"),
+            .permission("notification:default")
+            .permission("updater:default")
+            .permission("process:allow-restart"),
     )?;
 
     *app.state::<Server>().0.lock().expect("server address") = Some(server.clone());
@@ -217,11 +253,26 @@ fn show(app: &AppHandle) {
 }
 
 fn change_server(app: &AppHandle) {
-    let _ = fs::remove_file(address_file(app));
-    *app.state::<Server>().0.lock().expect("server address") = None;
-    let _ = main_window(app).navigate(app.state::<Home>().0.clone());
+    let mut form = app.state::<Home>().0.clone();
+    form.set_fragment(Some("change"));
+
+    let _ = main_window(app).navigate(form);
 
     show(app);
+}
+
+fn remember_frame(window: &WebviewWindow) -> tauri::Result<()> {
+    let native = unsafe { &*(window.ns_window()? as *mut NSWindow) };
+    native.setFrameAutosaveName(&NSWindowFrameAutosaveName::from_str("main"));
+
+    Ok(())
+}
+
+fn restart_env() -> Env {
+    let mut env = Env::default();
+    env.args_os.retain(|arg| arg != HIDDEN);
+
+    env
 }
 
 fn main_window(app: &AppHandle) -> WebviewWindow {

@@ -26,6 +26,17 @@
   background-color: color-mix(in oklab, var(--color-ink) 18%, transparent);
 }
 
+@layer base {
+  a {
+    -webkit-user-drag: none;
+  }
+
+  pre,
+  code {
+    @apply select-text;
+  }
+}
+
 @layer components {
   .markdown {
     overflow-wrap: anywhere;

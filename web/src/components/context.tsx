@@ -140,7 +140,9 @@ function Editable({ text, empty, label, onSave, onDelete }: EditableProps) {
 
   return (
     <div className="group/entry flex items-start gap-1 rounded-md px-1 hover:bg-hover">
-      <p className={`min-w-0 flex-1 whitespace-pre-wrap py-1 [overflow-wrap:anywhere] ${text ? "" : "text-muted"}`}>
+      <p
+        className={`min-w-0 flex-1 select-text whitespace-pre-wrap py-1 [overflow-wrap:anywhere] ${text ? "" : "text-muted"}`}
+      >
         {text || empty}
       </p>
       <div className="flex shrink-0 opacity-0 focus-within:opacity-100 group-hover/entry:opacity-100 pointer-coarse:opacity-100">
@@ -279,7 +281,12 @@ function Row({ project, file }: { project: string; file: Saved }) {
         </button>
       )}
       {!file.folder && !image && (
-        <a href={address} target="_blank" rel="noreferrer" className="min-w-0 flex-1 truncate hover:underline">
+        <a
+          href={address}
+          target="_blank"
+          rel="noreferrer"
+          className="min-w-0 flex-1 cursor-default truncate hover:underline"
+        >
           {file.name}
         </a>
       )}

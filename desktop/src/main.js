@@ -11,7 +11,12 @@ form.addEventListener("submit", (event) => {
   connect(input.value.trim())
 })
 
-invoke("saved_address").then((address) => (address ? connect(address) : ask("")))
+invoke("saved_address").then((address) => {
+  if (address && location.hash !== "#change") return connect(address)
+
+  input.value = address ?? ""
+  ask("")
+})
 
 async function connect(typed) {
   const address = typed.includes("://") ? typed : `https://${typed}`
@@ -38,4 +43,6 @@ function ask(message) {
   status.hidden = true
   form.hidden = false
   input.focus()
+
+  invoke("show_window")
 }

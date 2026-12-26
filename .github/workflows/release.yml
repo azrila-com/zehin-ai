@@ -32,16 +32,28 @@ jobs:
 
       - run: pnpm install --frozen-lockfile --filter @zehin/desktop
 
-      - run: pnpm --filter @zehin/desktop exec tauri build --target universal-apple-darwin --bundles app --config "{\"version\":\"$VERSION\"}"
+      - run: pnpm --filter @zehin/desktop exec tauri build --target universal-apple-darwin --bundles app --config "{\"version\":\"$VERSION\",\"bundle\":{\"createUpdaterArtifacts\":true}}"
         env:
           VERSION: ${{ needs.version.outputs.next }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
 
-      - run: tar -czf Zehin-AI.app.tar.gz -C desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos "Zehin AI.app"
+      - run: |
+          bundle="desktop/src-tauri/target/universal-apple-darwin/release/bundle/macos/Zehin AI.app.tar.gz"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$VERSION/Zehin-AI.app.tar.gz"
+
+          mv "$bundle" Zehin-AI.app.tar.gz
+
+          jq -n --arg version "$VERSION" --arg url "$url" --arg signature "$(cat "$bundle.sig")" \
+            '{$url, $signature} as $app | {$version, platforms: {"darwin-aarch64": $app, "darwin-x86_64": $app}}' > latest.json
+        env:
+          VERSION: ${{ needs.version.outputs.next }}
 
       - uses: actions/upload-artifact@v7
         with:
           name: desktop
-          path: Zehin-AI.app.tar.gz
+          path: |
+            Zehin-AI.app.tar.gz
+            latest.json
 
   server:
     needs: version
@@ -102,7 +114,7 @@ jobs:
         with:
           name: desktop
 
-      - run: gh release create "v$VERSION" deploy/install.sh deploy/compose.yaml deploy/desktop.sh Zehin-AI.app.tar.gz --target "$GITHUB_SHA" --generate-notes
+      - run: gh release create "v$VERSION" deploy/install.sh deploy/compose.yaml deploy/desktop.sh Zehin-AI.app.tar.gz latest.json --target "$GITHUB_SHA" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.next }}

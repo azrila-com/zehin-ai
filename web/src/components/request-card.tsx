@@ -72,7 +72,7 @@ export function RequestCard({ request, thread }: { request: Request; thread?: st
       data-request={request.state}
       tabIndex={open ? -1 : undefined}
       onKeyDown={press}
-      className={`group/request flex scroll-mt-4 flex-col gap-2 rounded-lg border bg-surface p-3 outline-ink outline-offset-2 pointer-fine:focus:outline-2 ${open ? "border-accent" : "border-line"}`}
+      className={`group/request flex scroll-mt-4 select-text flex-col gap-2 rounded-lg border bg-surface p-3 outline-ink outline-offset-2 pointer-fine:focus:outline-2 ${open ? "border-accent" : "border-line"}`}
     >
       <h3 className="font-medium">{request.title}</h3>
 

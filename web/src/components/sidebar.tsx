@@ -15,7 +15,7 @@ import { ProjectForm } from "./project-form"
 import { Shortcuts } from "./shortcuts"
 
 const item =
-  "flex items-center gap-2 rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
+  "flex cursor-default items-center gap-2 rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
 
 export function Sidebar({ className }: { className: string }) {
   const { data } = useSuspenseQuery(projects)
@@ -27,7 +27,7 @@ export function Sidebar({ className }: { className: string }) {
 
   return (
     <aside className={`shrink-0 flex-col gap-1 border-line p-2 md:w-60 md:border-r ${className}`}>
-      <Link to="/" className="px-2 py-1 font-semibold">
+      <Link to="/" className="cursor-default px-2 py-1 font-semibold">
         Zehin AI
       </Link>
 

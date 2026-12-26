@@ -60,7 +60,7 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
         <ScrollArea stickToEnd className="flex-1">
           <section className="mx-auto flex max-w-3xl flex-col gap-1 px-4 pt-4">
             <h3 className="text-muted text-xs">Assignment</h3>
-            <p className="whitespace-pre-wrap">{data.thread.assignment}</p>
+            <p className="select-text whitespace-pre-wrap">{data.thread.assignment}</p>
           </section>
 
           <Timeline project={project} messages={data.messages} steps={data.steps} requests={data.requests} everyStep />
@@ -86,7 +86,7 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
 
 function CodeState({ view }: { view: ThreadView }) {
   return (
-    <p className="flex shrink-0 flex-wrap gap-x-3 border-line border-b px-3.5 py-1 text-muted text-xs">
+    <p className="flex shrink-0 select-text flex-wrap gap-x-3 border-line border-b px-3.5 py-1 text-muted text-xs">
       <span>{view.running ? "The environment runs" : "The environment is stopped"}</span>
       {view.thread.branch && <span>Branch {view.thread.branch}</span>}
       {view.code.map((state) => (

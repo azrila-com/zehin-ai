@@ -25,7 +25,12 @@ export function Files({ project, files }: { project: string; files: File[] }) {
                 onOpen={() => setViewing(images.indexOf(file))}
               />
             ) : (
-              <a href={address(file)} target="_blank" rel="noreferrer" className={`${card} hover:bg-hover`}>
+              <a
+                href={address(file)}
+                target="_blank"
+                rel="noreferrer"
+                className={`${card} cursor-default hover:bg-hover`}
+              >
                 <Named name={file.name} />
               </a>
             )}

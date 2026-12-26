@@ -33,7 +33,9 @@ The desktop app runs on macOS. Run this command in Terminal on your Mac, with th
 curl -fsSL https://github.com/azrila-com/zehin-ai/releases/latest/download/desktop.sh | bash -s -- zehin.example.com
 ```
 
-The command puts Zehin AI in the Applications folder, saves the server address and opens the app. Run the same command again to update. **Settings → Updates** shows the command with the address of your server, and shows when the app is older than the newest version.
+The command puts Zehin AI in the Applications folder, saves the server address and opens the app.
+
+**Settings → Updates** shows when the app is older than the newest version. **Update and restart** downloads the newest version from GitHub, checks its signature and installs it. Nothing updates without your action. A desktop app without this button is too old to update itself. Run the same command again one time.
 
 Apple did not notarize the app. Use the command, because macOS does not open a copy that a browser downloaded until you approve it in **System Settings → Privacy & Security**.
 
@@ -71,6 +73,8 @@ pnpm setup-link                               # prints the link that sets the ow
 | `go run -tags sample ./server`       | Starts the server with the sample connector.                                                                                  |
 | `pnpm --filter @zehin/desktop dev`   | Starts the desktop app.                                                                                                       |
 | `pnpm --filter @zehin/desktop build` | Builds `Zehin AI.app`.                                                                                                        |
+
+A release signs the update of the desktop app with the key in the `TAURI_SIGNING_PRIVATE_KEY` secret of the repository. `desktop/src-tauri/tauri.conf.json` holds the public key. A build on your computer does not need the key.
 
 The server reads these environment variables.
 

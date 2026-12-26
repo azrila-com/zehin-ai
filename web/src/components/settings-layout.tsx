@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 export const sectionLink =
-  "rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
+  "cursor-default rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
 
 export const settings = [
   { to: "/settings/providers", label: "Providers" },
