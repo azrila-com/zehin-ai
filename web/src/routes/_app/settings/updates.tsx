@@ -1,9 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute } from "@tanstack/react-router"
+import { Button } from "@zehin/ui/button"
+import { useState } from "react"
 import { type Release, version } from "../../../api"
 import { CopyButton } from "../../../components/markdown"
 import { Heading } from "../../../components/settings-layout"
-import { desktopVersion, onMac } from "../../../updates"
+import { desktopVersion, onMac, updateDesktop } from "../../../updates"
 
 export const Route = createFileRoute("/_app/settings/updates")({
   loader: ({ context }) => context.queryClient.query(version),
@@ -36,6 +38,7 @@ function Updates() {
           latest={data.latest}
           place="in Terminal on this Mac"
           command={data.desktop}
+          update={updateDesktop}
         />
       )}
 
@@ -57,6 +60,7 @@ function Part({
   latest,
   place,
   command,
+  update,
 }: {
   title: string
   subject: string
@@ -64,8 +68,11 @@ function Part({
   latest: Release | null
   place: string
   command: string
+  update?: () => Promise<void>
 }) {
+  const [problem, setProblem] = useState("")
   const current = latest?.version === running
+  const automatic = update && latest && !problem
 
   return (
     <section className="flex flex-col gap-2">
@@ -75,7 +82,19 @@ function Part({
         {subject} runs version {running}. <State current={current} latest={latest} />
       </p>
 
-      {!current && (
+      {!current && automatic && (
+        <Button
+          variant="primary"
+          className="self-start"
+          onClick={() => update().catch((reason) => setProblem(String(reason)))}
+        >
+          Update and restart
+        </Button>
+      )}
+
+      {problem && <p className="text-danger">{problem}</p>}
+
+      {!current && !automatic && (
         <Command
           label={latest ? `Run this command ${place}:` : `To install the newest version, run this command ${place}:`}
           text={command}

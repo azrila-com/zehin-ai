@@ -116,7 +116,7 @@ export function ThreadLine({ project, thread }: { project: string; thread: Threa
         to="/projects/$project"
         params={{ project }}
         search={{ thread: thread.id }}
-        className="flex max-w-full items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 outline-ink hover:bg-hover focus-visible:outline-2"
+        className="flex max-w-full cursor-default items-center gap-2 rounded-md border border-line bg-surface px-2.5 py-1.5 outline-ink hover:bg-hover focus-visible:outline-2"
       >
         <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${statusDot[thread.status]}`} />
         <span className="truncate font-medium">{thread.name}</span>

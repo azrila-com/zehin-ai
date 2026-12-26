@@ -32,7 +32,7 @@ export function Timeline({ project, messages, steps, requests, threads = [], not
   ].sort((a, b) => a.seq - b.seq)
 
   return (
-    <ol className="mx-auto flex max-w-3xl flex-col gap-2.5 p-4">
+    <ol className="mx-auto flex max-w-3xl select-text flex-col gap-2.5 p-4">
       {items.map((item) => {
         if ("message" in item)
           return <MessageItem key={item.message.id} project={project} message={item.message} earlier={messages} />

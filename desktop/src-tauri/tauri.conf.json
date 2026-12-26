@@ -19,5 +19,11 @@
     "macOS": {
       "signingIdentity": "-"
     }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDMzQTcyOTBGODg1M0NEOTgKUldTWXpWT0lEeW1uTTFSUDgxZnpydlpJUVdISVFjOE02NkZ6UDVJbjlEdk9hbGZmY0ptMUwrMW4K",
+      "endpoints": ["https://github.com/azrila-com/zehin-ai/releases/latest/download/latest.json"]
+    }
   }
 }

@@ -17,7 +17,8 @@ import { useRequestKeys } from "../components/request-card"
 import { Sidebar } from "../components/sidebar"
 import { useEvents } from "../events"
 
-const bar = "flex flex-1 flex-col items-center gap-0.5 py-1.5 text-muted text-xs data-[status=active]:text-ink"
+const bar =
+  "flex flex-1 cursor-default flex-col items-center gap-0.5 py-1.5 text-muted text-xs data-[status=active]:text-ink"
 
 export const Route = createFileRoute("/_app")({
   beforeLoad: async ({ context }) => {
