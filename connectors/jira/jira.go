@@ -77,7 +77,7 @@ func init() {
 			{
 				Name:   "token",
 				Label:  "API token",
-				Help:   "Create it at id.atlassian.com, Security, API tokens, with the Jira scopes of the Atlassian MCP server. A token without these scopes gets no Jira tools. An organization admin must allow API tokens for the Atlassian MCP server.",
+				Help:   "Create it at id.atlassian.com, Security, API tokens. Choose Create API token with scopes and select the Jira scopes of the Atlassian MCP server. A token without scopes gets no Jira tools. An organization admin must allow API tokens for the Atlassian MCP server.",
 				Guide:  guide,
 				Secret: true,
 			},
@@ -149,12 +149,7 @@ func profile(ctx context.Context, account connectors.Account) string {
 		return ""
 	}
 
-	var me struct {
-		ID string `json:"account_id"`
-	}
-	json.Unmarshal([]byte(answer.Text), &me)
-
-	return me.ID
+	return connectors.Pick(json.RawMessage(answer.Text), "account_id", "accountId")
 }
 
 func describe(tool string, inputs json.RawMessage) (where, content string) {
