@@ -1,5 +1,7 @@
 import { type QueryClient, type QueryKey, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useSyncExternalStore } from "react"
+import type { Draft } from "./api"
+import { offer } from "./drafts"
 
 type Init = { params?: { path?: Record<string, string> } } | undefined
 type Output = { step: string; text: string; reset: boolean }
@@ -31,6 +33,8 @@ export function listen(queryClient: QueryClient) {
     written.set(step, reset ? "" : (written.get(step) ?? "") + text)
     readers.dispatchEvent(new Event(step))
   })
+
+  source.addEventListener("draft", (event) => offer(JSON.parse(event.data) as Draft))
 
   source.addEventListener("alert", (event) => {
     if (!inDesktopApp) return

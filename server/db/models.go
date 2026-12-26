@@ -43,6 +43,14 @@ type Device struct {
 	LastSeenAt time.Time
 }
 
+type Draft struct {
+	ProjectID uuid.UUID
+	ThreadID  *uuid.UUID
+	Body      string
+	Revision  int64
+	UpdatedAt time.Time
+}
+
 type File struct {
 	ID        uuid.UUID
 	ProjectID uuid.UUID

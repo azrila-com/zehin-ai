@@ -27,6 +27,13 @@ type Alert struct {
 	Link  string `json:"link" doc:"Path in the app that the alert leads to"`
 }
 
+type Draft struct {
+	Project  uuid.UUID  `json:"project"`
+	Thread   *uuid.UUID `json:"thread" doc:"Thread of the message box. Null for the message box of Chat."`
+	Body     string     `json:"body" doc:"Text that the owner wrote and did not send. Empty when there is no draft."`
+	Revision int64      `json:"revision" doc:"Grows with each save. A client keeps the draft with the highest revision."`
+}
+
 type Bus struct {
 	mu        sync.Mutex
 	listeners map[chan any]struct{}
@@ -64,6 +71,7 @@ func (b *Bus) Register(api huma.API) {
 		"changed": Changed{},
 		"output":  Output{},
 		"alert":   Alert{},
+		"draft":   Draft{},
 	}, b.stream)
 }
 

@@ -27,6 +27,7 @@ import {
   api,
   type Chat,
   chat,
+  type Draft,
   type Mention,
   type Message,
   messageOf,
@@ -35,6 +36,7 @@ import {
   threadOf,
 } from "../api"
 import { useCommand } from "../commands"
+import { useDraftText } from "../drafts"
 import { upload } from "../upload"
 import { type Target, useDraft } from "./draft"
 import { FileCard, Thumbnail, Viewer } from "./files"
@@ -42,6 +44,7 @@ import { FileCard, Thumbnail, Viewer } from "./files"
 type Props = {
   project: string
   thread?: string
+  saved: Draft
   running: boolean
   placeholder: string
   onSend: () => void
@@ -61,7 +64,7 @@ const kinds: Record<Mention["kind"], string> = {
   folder: "Folder",
 }
 
-export function Composer({ project, thread, running, placeholder, onSend, dock, children }: Props) {
+export function Composer({ project, thread, saved, running, placeholder, onSend, dock, children }: Props) {
   const queryClient = useQueryClient()
   const draft = useDraft()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -70,7 +73,7 @@ export function Composer({ project, thread, running, placeholder, onSend, dock, 
   const { thread: open } = useSearch({ from: "/_app/projects/$project/" })
   const current = thread === open
 
-  const [body, setBody] = useState("")
+  const [body, setBody] = useDraftText(saved)
   const [attached, setAttached] = useState<Attached[]>([])
   const [mentions, setMentions] = useState<Mention[]>([])
   const [problem, setProblem] = useState("")
