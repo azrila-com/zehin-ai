@@ -305,7 +305,7 @@ func (c *Core) saveAccount(ctx context.Context, in *saveAccountInput) (*accountO
 		session.Close()
 	}
 	if err != nil {
-		return nil, huma.Error422UnprocessableEntity("Zehin AI could not connect to " + connector.Label + ": " + err.Error())
+		return nil, huma.Error422UnprocessableEntity(failure(connector.Label, err))
 	}
 
 	identity := ""
@@ -384,7 +384,7 @@ func (c *Core) listAccountTools(ctx context.Context, in *accountID) (*accountToo
 
 	_, offered, err := c.connect(ctx, row)
 	if err != nil {
-		return nil, huma.Error502BadGateway("Zehin AI could not connect to " + labelOf(row.Connector) + ": " + err.Error())
+		return nil, huma.Error502BadGateway(failure(labelOf(row.Connector), err))
 	}
 
 	tools := make([]AccountTool, len(offered))
@@ -614,6 +614,15 @@ func labelOf(name string) string {
 	}
 
 	return name
+}
+
+func failure(label string, err error) string {
+	reason := shorten(firstLine(err.Error()), 300)
+	if !strings.HasSuffix(reason, "…") {
+		reason = strings.TrimRight(reason, ".") + "."
+	}
+
+	return "Zehin AI could not connect to " + label + ": " + reason
 }
 
 func titleOf(tool connectors.Tool) string {

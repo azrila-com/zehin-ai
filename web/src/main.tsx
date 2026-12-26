@@ -11,7 +11,7 @@ const queryClient = new QueryClient({
   mutationCache: new MutationCache({ onError: leaveWhenSignedOut }),
   defaultOptions: {
     queries: {
-      retry: (failures, error) => failures < 2 && !("status" in error),
+      retry: (failures, error) => failures < 2 && error instanceof Error,
     },
   },
 })
