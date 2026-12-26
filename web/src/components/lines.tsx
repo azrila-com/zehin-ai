@@ -15,7 +15,7 @@ import { decisionOf, RequestBody } from "./request-card"
 const line = "flex min-w-0 items-center gap-1.5 text-muted text-xs"
 
 const pill =
-  "min-w-0 cursor-default items-center gap-1.5 rounded-md px-1.5 outline-ink hover:bg-hover hover:text-ink focus-visible:outline-2 data-[status=active]:bg-hover data-[status=active]:text-ink"
+  "min-w-0 cursor-default items-center gap-1.5 rounded-md px-1.5 outline-ink hover:bg-hover hover:text-ink focus-visible:outline-2"
 
 const chip = "inline-flex max-w-full py-0.5 pointer-coarse:py-1.5"
 
@@ -169,7 +169,9 @@ function told(request: Request) {
   return [decisionOf(request), request.title, ...(parts ?? []), request.outcome].filter(Boolean).join(" · ")
 }
 
-export function ThreadRef({ project, thread, row }: { project: string; thread: Thread; row?: boolean }) {
+type RefProps = { project: string; thread: Thread; row?: boolean; className?: string }
+
+export function ThreadRef({ project, thread, row, className = "" }: RefProps) {
   const shape = row ? "flex w-full py-1 pointer-coarse:py-2.5" : chip
   const tone = thread.status === "resolved" ? "text-muted" : "text-ink"
 
@@ -179,7 +181,7 @@ export function ThreadRef({ project, thread, row }: { project: string; thread: T
         to="/projects/$project"
         params={{ project }}
         search={{ thread: thread.id }}
-        className={`${pill} ${shape} ${tone}`}
+        className={`${pill} ${shape} ${tone} ${className}`}
       >
         <IconMessageCircle aria-hidden="true" className="size-3.5 shrink-0" />
         <span className="truncate">{thread.name}</span>
