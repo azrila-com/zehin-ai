@@ -12,8 +12,9 @@ import { Button } from "@zehin/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@zehin/ui/field"
 import { Input } from "@zehin/ui/input"
 import { Row } from "@zehin/ui/row"
-import type { FormEvent } from "react"
-import { api, messageOf, type Project, projectOf } from "../../../../../api"
+import { type FormEvent, useState } from "react"
+import { api, type Look, messageOf, type Project, projectOf } from "../../../../../api"
+import { IconPicker } from "../../../../../components/project-icon"
 import { Heading } from "../../../../../components/settings-layout"
 
 export const Route = createFileRoute("/_app/projects/$project/settings/")({
@@ -23,9 +24,11 @@ export const Route = createFileRoute("/_app/projects/$project/settings/")({
 function ProjectSection() {
   const { project } = Route.useParams()
   const { data } = useSuspenseQuery(projectOf(project))
+  const [look, setLook] = useState<Look>({ icon: data.icon, color: data.color })
   const path = { params: { path: { project } } }
 
   const rename = api.useMutation("put", "/api/projects/{project}/name")
+  const saveIcon = api.useMutation("put", "/api/projects/{project}/icon")
   const archive = api.useMutation("post", "/api/projects/{project}/archive")
   const restore = api.useMutation("post", "/api/projects/{project}/restore")
 
@@ -36,11 +39,20 @@ function ProjectSection() {
     if (name) rename.mutate({ ...path, body: { name } })
   }
 
+  function pick(next: Look) {
+    setLook(next)
+    saveIcon.mutate({ ...path, body: next })
+  }
+
+  const problem = rename.error ?? saveIcon.error
+
   return (
     <>
-      <Heading title="Project">The name follows the project on every client.</Heading>
+      <Heading title="Project">The name and the icon follow the project on every client.</Heading>
 
       <form onSubmit={saveName} className="flex items-end gap-2">
+        <IconPicker value={look} onChange={pick} />
+
         <Field name="name" className="flex-1">
           <FieldLabel>Project name</FieldLabel>
           <Input key={data.name} required maxLength={80} defaultValue={data.name} autoComplete="off" />
@@ -49,7 +61,7 @@ function ProjectSection() {
           Rename
         </Button>
       </form>
-      {rename.error && <p className="text-danger">{messageOf(rename.error)}</p>}
+      {problem && <p className="text-danger">{messageOf(problem)}</p>}
 
       {data.archived ? (
         <Action

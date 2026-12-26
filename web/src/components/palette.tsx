@@ -15,6 +15,7 @@ import { useState } from "react"
 import { inbox, type Project, projects, threads } from "../api"
 import { commands } from "../commands"
 import { StatusMark, statuses, statusLabel } from "../status"
+import { ProjectIcon } from "./project-icon"
 import { settings } from "./settings-layout"
 import { Dot } from "./sidebar"
 
@@ -59,6 +60,7 @@ function Rows({ onRun }: { onRun: () => void }) {
               label={project.name}
               render={<Link to="/projects/$project" params={{ project: project.id }} />}
             >
+              <ProjectIcon project={project} />
               <span className={name}>{project.name}</span>
               {asked.has(project.id) && <Dot label="A request waits" />}
             </CommandItem>

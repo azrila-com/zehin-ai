@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useEffect } from "react"
 import { inbox, projects } from "../../api"
+import { ProjectIcon } from "../../components/project-icon"
 import { RequestCard, step } from "../../components/request-card"
 
 export const Route = createFileRoute("/_app/inbox")({
@@ -29,8 +30,9 @@ function InboxScreen() {
             <Link
               to="/projects/$project"
               params={{ project: project.id }}
-              className="text-muted text-xs hover:text-ink hover:underline"
+              className="inline-flex items-center gap-1.5 text-muted text-xs hover:text-ink hover:underline"
             >
+              <ProjectIcon project={project} />
               {project.name}
             </Link>
           </h2>

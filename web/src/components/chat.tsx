@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { ScrollArea } from "@zehin/ui/scroll-area"
+import { createScrollAreaController, ScrollArea } from "@zehin/ui/scroll-area"
 import { Kbd } from "@zehin/ui/shortcuts"
+import { useState } from "react"
 import { api, chat, projectOf, type Request } from "../api"
 import { Composer } from "./composer"
 import { DraftProvider } from "./draft"
@@ -9,12 +10,14 @@ import { Timeline } from "./timeline"
 
 export function Chat({ project }: { project: string }) {
   const { data } = useSuspenseQuery(chat(project))
+  const [scroll] = useState(createScrollAreaController)
   const waiting = data.requests.filter((request) => request.state === "open")
+  const running = data.steps.some((step) => step.state === "running")
 
   return (
     <DraftProvider>
       <div className="flex min-h-0 flex-1 flex-col">
-        <ScrollArea stickToEnd className="flex-1">
+        <ScrollArea stickToEnd busy={running} controller={scroll} className="flex-1">
           <Timeline project={project} {...data} />
         </ScrollArea>
 
@@ -22,8 +25,9 @@ export function Chat({ project }: { project: string }) {
 
         <Composer
           project={project}
-          running={data.steps.some((step) => step.state === "running")}
+          running={running}
           placeholder="Describe the work"
+          onSend={() => scroll.scrollToEnd()}
         >
           <CoordinatorModel project={project} />
         </Composer>

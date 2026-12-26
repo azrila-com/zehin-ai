@@ -3,8 +3,9 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zehin/ui/menu"
-import { ScrollArea } from "@zehin/ui/scroll-area"
+import { createScrollAreaController, ScrollArea } from "@zehin/ui/scroll-area"
 import { Tooltip } from "@zehin/ui/tooltip"
+import { useState } from "react"
 import { api, knowledge, type Thread, type ThreadView, threadOf, threads } from "../api"
 import { useCommand } from "../commands"
 import { StatusMark, statuses, statusLabel } from "../status"
@@ -51,7 +52,9 @@ export function ThreadList({ project }: { project: string }) {
 export function ThreadPanel({ project, thread, wide }: { project: string; thread: string; wide: boolean }) {
   const { data } = useSuspenseQuery(threadOf(project, thread))
   const { data: saved } = useSuspenseQuery(knowledge(project))
+  const [scroll] = useState(createScrollAreaController)
   const delivered = saved.files.filter((file) => file.thread === thread && !file.message)
+  const running = data.steps.some((step) => step.state === "running")
 
   return (
     <DraftProvider>
@@ -59,7 +62,7 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
         <Header project={project} thread={data.thread} wide={wide} />
         {data.thread.environment && <CodeState view={data} />}
 
-        <ScrollArea stickToEnd className="flex-1">
+        <ScrollArea stickToEnd busy={running} controller={scroll} className="flex-1">
           <section className="mx-auto flex max-w-3xl flex-col gap-1 px-4 pt-4">
             <h3 className="text-muted text-xs">Assignment</h3>
             <p className="select-text whitespace-pre-wrap">{data.thread.assignment}</p>
@@ -78,8 +81,9 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
         <Composer
           project={project}
           thread={thread}
-          running={data.steps.some((step) => step.state === "running")}
+          running={running}
           placeholder={`Write to ${data.thread.name}`}
+          onSend={() => scroll.scrollToEnd()}
         />
       </div>
     </DraftProvider>

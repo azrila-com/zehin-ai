@@ -16,6 +16,13 @@
   --color-danger: light-dark(#c2311d, #f2796b);
   --color-overlay: light-dark(#1c1c1a4d, #00000099);
 
+  --color-red: light-dark(#cf3a36, #f27a72);
+  --color-green: light-dark(#2a7d46, #5bbf7a);
+  --color-teal: light-dark(#0f7f7b, #42bdb6);
+  --color-blue: light-dark(#2767d6, #6ba6ff);
+  --color-purple: light-dark(#7650d6, #a78bfa);
+  --color-pink: light-dark(#c4408c, #ee7cb8);
+
   --text-ui: 0.8125rem;
   --text-ui--line-height: 1.25rem;
 

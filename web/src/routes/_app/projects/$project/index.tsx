@@ -8,6 +8,7 @@ import { useState } from "react"
 import { chat, projectOf } from "../../../../api"
 import { useCommand } from "../../../../commands"
 import { Chat } from "../../../../components/chat"
+import { ProjectIcon } from "../../../../components/project-icon"
 import { SidePane, type Tab } from "../../../../components/side-pane"
 
 type View = Tab | "chat"
@@ -51,7 +52,10 @@ function ProjectScreen() {
   return (
     <div className="flex h-full min-w-0 flex-col">
       <header className="flex h-11 shrink-0 items-center gap-1 border-line border-b px-4">
-        <h1 className="min-w-0 flex-1 truncate font-semibold">{data.name}</h1>
+        <h1 className="flex min-w-0 flex-1 items-center gap-2 font-semibold">
+          <ProjectIcon project={data} />
+          <span className="truncate">{data.name}</span>
+        </h1>
 
         <Tooltip text="Project settings">
           <Button

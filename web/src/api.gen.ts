@@ -418,6 +418,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project}/icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Choose the icon and the color of a project */
+        put: operations["set-project-icon"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project}/instructions/{entry}": {
         parameters: {
             query?: never;
@@ -1039,7 +1056,11 @@ export interface components {
             separate: boolean;
         };
         CreateProjectInputBody: {
+            /** @enum {string} */
+            color: "gray" | "red" | "green" | "teal" | "blue" | "purple" | "pink";
             coordinator: components["schemas"]["Choice"];
+            /** @enum {string} */
+            icon: "folder" | "code" | "terminal" | "bug" | "rocket" | "server" | "database" | "cloud" | "world" | "mobile" | "desktop" | "plug" | "robot" | "chart" | "cart" | "card" | "lock" | "book" | "flask" | "palette" | "gamepad" | "tool" | "bolt" | "star";
             name: string;
             /** @description Null lets the coordinator choose a model for each piece of work. */
             threads: components["schemas"]["ThreadChoice"];
@@ -1195,6 +1216,12 @@ export interface components {
             instructions: components["schemas"]["Entry"][];
             memory: components["schemas"]["Entry"][];
         };
+        Look: {
+            /** @enum {string} */
+            color: "gray" | "red" | "green" | "teal" | "blue" | "purple" | "pink";
+            /** @enum {string} */
+            icon: "folder" | "code" | "terminal" | "bug" | "rocket" | "server" | "database" | "cloud" | "world" | "mobile" | "desktop" | "plug" | "robot" | "chart" | "cart" | "card" | "lock" | "book" | "flask" | "palette" | "gamepad" | "tool" | "bolt" | "star";
+        };
         Mention: {
             id: string;
             /** @enum {string} */
@@ -1306,11 +1333,15 @@ export interface components {
         };
         Project: {
             archived: boolean;
+            /** @enum {string} */
+            color: "gray" | "red" | "green" | "teal" | "blue" | "purple" | "pink";
             /** @description Model and effort level of the coordinator */
             coordinator: components["schemas"]["Choice"];
             /** Format: date-time */
             createdAt: string;
             goal: string;
+            /** @enum {string} */
+            icon: "folder" | "code" | "terminal" | "bug" | "rocket" | "server" | "database" | "cloud" | "world" | "mobile" | "desktop" | "plug" | "robot" | "chart" | "cart" | "card" | "lock" | "book" | "flask" | "palette" | "gamepad" | "tool" | "bolt" | "star";
             /** Format: uuid */
             id: string;
             name: string;
@@ -2568,6 +2599,39 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["TextInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "set-project-icon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Look"];
             };
         };
         responses: {

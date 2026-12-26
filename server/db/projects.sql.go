@@ -61,16 +61,18 @@ func (q *Queries) ChatMessages(ctx context.Context, projectID uuid.UUID) ([]Mess
 
 const createProject = `-- name: CreateProject :one
 insert into projects (
-    name,
+    name, icon, color,
     coordinator_provider, coordinator_model, coordinator_effort,
     thread_provider, thread_model, thread_effort
 )
-values ($1, $2, $3, $4, $5, $6, $7)
-returning id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+returning id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort, icon, color
 `
 
 type CreateProjectParams struct {
 	Name                string
+	Icon                string
+	Color               string
 	CoordinatorProvider string
 	CoordinatorModel    string
 	CoordinatorEffort   string
@@ -82,6 +84,8 @@ type CreateProjectParams struct {
 func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (Project, error) {
 	row := q.db.QueryRow(ctx, createProject,
 		arg.Name,
+		arg.Icon,
+		arg.Color,
 		arg.CoordinatorProvider,
 		arg.CoordinatorModel,
 		arg.CoordinatorEffort,
@@ -115,6 +119,8 @@ func (q *Queries) CreateProject(ctx context.Context, arg CreateProjectParams) (P
 		&i.ThreadProvider,
 		&i.ThreadModel,
 		&i.ThreadEffort,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
@@ -191,7 +197,7 @@ func (q *Queries) Message(ctx context.Context, id uuid.UUID) (Message, error) {
 }
 
 const project = `-- name: Project :one
-select id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort from projects where id = $1
+select id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort, icon, color from projects where id = $1
 `
 
 func (q *Queries) Project(ctx context.Context, id uuid.UUID) (Project, error) {
@@ -222,12 +228,14 @@ func (q *Queries) Project(ctx context.Context, id uuid.UUID) (Project, error) {
 		&i.ThreadProvider,
 		&i.ThreadModel,
 		&i.ThreadEffort,
+		&i.Icon,
+		&i.Color,
 	)
 	return i, err
 }
 
 const projects = `-- name: Projects :many
-select id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort from projects order by created_at
+select id, name, goal, claude_session, codex_session, last_provider, archived_at, restoring, notify_requests, notify_problems, notify_resolved, network, domains, variables, setup, rebuilds, cache, created_at, coordinator_provider, coordinator_model, coordinator_effort, thread_provider, thread_model, thread_effort, icon, color from projects order by created_at
 `
 
 func (q *Queries) Projects(ctx context.Context) ([]Project, error) {
@@ -264,6 +272,8 @@ func (q *Queries) Projects(ctx context.Context) ([]Project, error) {
 			&i.ThreadProvider,
 			&i.ThreadModel,
 			&i.ThreadEffort,
+			&i.Icon,
+			&i.Color,
 		); err != nil {
 			return nil, err
 		}
@@ -391,6 +401,21 @@ type SetProjectGoalParams struct {
 
 func (q *Queries) SetProjectGoal(ctx context.Context, arg SetProjectGoalParams) error {
 	_, err := q.db.Exec(ctx, setProjectGoal, arg.ID, arg.Goal)
+	return err
+}
+
+const setProjectIcon = `-- name: SetProjectIcon :exec
+update projects set icon = $2, color = $3 where id = $1
+`
+
+type SetProjectIconParams struct {
+	ID    uuid.UUID
+	Icon  string
+	Color string
+}
+
+func (q *Queries) SetProjectIcon(ctx context.Context, arg SetProjectIconParams) error {
+	_, err := q.db.Exec(ctx, setProjectIcon, arg.ID, arg.Icon, arg.Color)
 	return err
 }
 

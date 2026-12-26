@@ -6,15 +6,18 @@ select * from projects where id = $1;
 
 -- name: CreateProject :one
 insert into projects (
-    name,
+    name, icon, color,
     coordinator_provider, coordinator_model, coordinator_effort,
     thread_provider, thread_model, thread_effort
 )
-values ($1, $2, $3, $4, $5, $6, $7)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
 returning *;
 
 -- name: RenameProject :exec
 update projects set name = $2 where id = $1;
+
+-- name: SetProjectIcon :exec
+update projects set icon = $2, color = $3 where id = $1;
 
 -- name: SetProjectNotifications :exec
 update projects set notify_requests = $2, notify_problems = $3, notify_resolved = $4 where id = $1;

@@ -22,7 +22,14 @@ type Project struct {
 	Archived    bool             `json:"archived"`
 	CreatedAt   time.Time        `json:"createdAt"`
 
+	Look
+
 	Notifications Notifications `json:"notifications"`
+}
+
+type Look struct {
+	Icon  string `json:"icon" enum:"folder,code,terminal,bug,rocket,server,database,cloud,world,mobile,desktop,plug,robot,chart,cart,card,lock,book,flask,palette,gamepad,tool,bolt,star"`
+	Color string `json:"color" enum:"gray,red,green,teal,blue,purple,pink"`
 }
 
 type ThreadChoice struct {
@@ -44,6 +51,8 @@ type createProjectInput struct {
 		Name        string           `json:"name" minLength:"1" maxLength:"80"`
 		Coordinator providers.Choice `json:"coordinator"`
 		Threads     *ThreadChoice    `json:"threads" doc:"Null lets the coordinator choose a model for each piece of work."`
+
+		Look
 	}
 }
 
@@ -52,6 +61,11 @@ type renameProjectInput struct {
 	Body    struct {
 		Name string `json:"name" minLength:"1" maxLength:"80"`
 	}
+}
+
+type projectIconInput struct {
+	Project uuid.UUID `path:"project"`
+	Body    Look
 }
 
 type projectModelsInput struct {
@@ -93,6 +107,14 @@ func (c *Core) registerProjects(api huma.API) {
 	}, c.renameProject)
 
 	huma.Register(api, huma.Operation{
+		OperationID:   "set-project-icon",
+		Method:        http.MethodPut,
+		Path:          "/api/projects/{project}/icon",
+		Summary:       "Choose the icon and the color of a project",
+		DefaultStatus: http.StatusNoContent,
+	}, c.setProjectIcon)
+
+	huma.Register(api, huma.Operation{
 		OperationID:   "set-project-models",
 		Method:        http.MethodPut,
 		Path:          "/api/projects/{project}/models",
@@ -125,6 +147,8 @@ func (c *Core) createProject(ctx context.Context, in *createProjectInput) (*proj
 
 	project, err := c.queries.CreateProject(ctx, db.CreateProjectParams{
 		Name:                strings.TrimSpace(in.Body.Name),
+		Icon:                in.Body.Icon,
+		Color:               in.Body.Color,
 		CoordinatorProvider: coordinator.Provider,
 		CoordinatorModel:    coordinator.Model,
 		CoordinatorEffort:   coordinator.Effort,
@@ -157,6 +181,20 @@ func (c *Core) renameProject(ctx context.Context, in *renameProjectInput) (*stru
 	}
 
 	err := c.queries.RenameProject(ctx, db.RenameProjectParams{ID: in.Project, Name: strings.TrimSpace(in.Body.Name)})
+	if err != nil {
+		return nil, err
+	}
+
+	c.events.Changed("/api/projects")
+	return nil, nil
+}
+
+func (c *Core) setProjectIcon(ctx context.Context, in *projectIconInput) (*struct{}, error) {
+	if _, err := c.project(ctx, in.Project); err != nil {
+		return nil, err
+	}
+
+	err := c.queries.SetProjectIcon(ctx, db.SetProjectIconParams{ID: in.Project, Icon: in.Body.Icon, Color: in.Body.Color})
 	if err != nil {
 		return nil, err
 	}
@@ -233,6 +271,7 @@ func presentProject(row db.Project) Project {
 	project := Project{
 		ID:          row.ID,
 		Name:        row.Name,
+		Look:        Look{Icon: row.Icon, Color: row.Color},
 		Coordinator: coordinatorOf(row),
 		Goal:        row.Goal,
 		Archived:    row.ArchivedAt != nil,

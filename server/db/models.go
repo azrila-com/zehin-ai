@@ -138,6 +138,8 @@ type Project struct {
 	ThreadProvider      *string
 	ThreadModel         *string
 	ThreadEffort        *string
+	Icon                string
+	Color               string
 }
 
 type ProjectAccount struct {

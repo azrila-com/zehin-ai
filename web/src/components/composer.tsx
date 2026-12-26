@@ -44,6 +44,7 @@ type Props = {
   thread?: string
   running: boolean
   placeholder: string
+  onSend: () => void
   children?: ReactNode
 }
 
@@ -59,7 +60,7 @@ const kinds: Record<Mention["kind"], string> = {
   folder: "Folder",
 }
 
-export function Composer({ project, thread, running, placeholder, children }: Props) {
+export function Composer({ project, thread, running, placeholder, onSend, children }: Props) {
   const queryClient = useQueryClient()
   const draft = useDraft()
   const field = useRef<HTMLTextAreaElement>(null)
@@ -181,6 +182,8 @@ export function Composer({ project, thread, running, placeholder, children }: Pr
     setAttached([])
     setMentions([])
     draft.clear()
+
+    onSend()
   }
 
   function show(message: Message) {

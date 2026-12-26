@@ -12,6 +12,7 @@ import { useCommand } from "../commands"
 import { useSignOut } from "../session"
 import { updateFor } from "../updates"
 import { ProjectForm } from "./project-form"
+import { ProjectIcon } from "./project-icon"
 import { Shortcuts } from "./shortcuts"
 
 const item =
@@ -60,6 +61,7 @@ export function Sidebar({ className }: { className: string }) {
 function ProjectLink({ project, asked }: { project: Project; asked: boolean }) {
   return (
     <Link to="/projects/$project" params={{ project: project.id }} className={item}>
+      <ProjectIcon project={project} />
       <span className="min-w-0 flex-1 truncate">{project.name}</span>
       {asked && <Dot label="A request waits" />}
     </Link>
@@ -79,7 +81,7 @@ function NewProject() {
           <IconPlus aria-hidden="true" />
         </DialogTrigger>
       </Tooltip>
-      <DialogContent>
+      <DialogContent initialFocus="input">
         <DialogTitle>New project</DialogTitle>
         {open && (
           <ProjectForm
