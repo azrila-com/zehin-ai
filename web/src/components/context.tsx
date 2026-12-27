@@ -6,7 +6,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zehin/ui/menu"
 import { Textarea } from "@zehin/ui/textarea"
 import { Tooltip } from "@zehin/ui/tooltip"
 import { type ReactNode, useRef, useState } from "react"
-import { api, type Entry, knowledge, type File as Saved } from "../api"
+import { api, type Entry, knowledge, messageOf, type File as Saved } from "../api"
 import { upload } from "../upload"
 import { NameDialog } from "./name-dialog"
 
@@ -170,7 +170,9 @@ function FilesSection({ project, files }: { project: string; files: Saved[] }) {
   const folderPicker = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState("")
   const [naming, setNaming] = useState(false)
-  const createFolder = api.useMutation("post", "/api/projects/{project}/folders")
+  const createFolder = api.useMutation("post", "/api/projects/{project}/folders", {
+    onError: (error) => setProblem(messageOf(error)),
+  })
 
   async function folder(name: string, parent?: string) {
     const created = await createFolder.mutateAsync({ params: { path: { project } }, body: { name, parent } })
@@ -230,7 +232,10 @@ function FilesSection({ project, files }: { project: string; files: Saved[] }) {
         label="Name"
         open={naming}
         onOpenChange={setNaming}
-        onSave={(name) => folder(name)}
+        onSave={(name) => {
+          setProblem("")
+          createFolder.mutate({ params: { path: { project } }, body: { name } })
+        }}
       />
 
       {problem && <p className="px-1 text-danger">{problem}</p>}
@@ -269,57 +274,61 @@ function Row({ project, file }: { project: string; file: Saved }) {
   const Icon = file.folder ? IconFolder : IconFileText
 
   return (
-    <div className="group/file flex h-7 items-center gap-1.5 rounded-md px-1 hover:bg-hover pointer-coarse:h-10">
-      <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
-      {file.folder && <span className="min-w-0 flex-1 truncate">{file.name}</span>}
-      {image && (
-        <ImageViewerTrigger
-          pictures={[{ name: file.name, address }]}
-          className="min-w-0 flex-1 cursor-default truncate text-left outline-ink hover:underline focus-visible:outline-2"
-        >
-          {file.name}
-        </ImageViewerTrigger>
-      )}
-      {!file.folder && !image && (
-        <a
-          href={address}
-          target="_blank"
-          rel="noreferrer"
-          className="min-w-0 flex-1 cursor-default truncate hover:underline"
-        >
-          {file.name}
-        </a>
-      )}
+    <>
+      <div className="group/file flex h-7 items-center gap-1.5 rounded-md px-1 hover:bg-hover pointer-coarse:h-10">
+        <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
+        {file.folder && <span className="min-w-0 flex-1 truncate">{file.name}</span>}
+        {image && (
+          <ImageViewerTrigger
+            pictures={[{ name: file.name, address }]}
+            className="min-w-0 flex-1 cursor-default truncate text-left outline-ink hover:underline focus-visible:outline-2"
+          >
+            {file.name}
+          </ImageViewerTrigger>
+        )}
+        {!file.folder && !image && (
+          <a
+            href={address}
+            target="_blank"
+            rel="noreferrer"
+            className="min-w-0 flex-1 cursor-default truncate hover:underline"
+          >
+            {file.name}
+          </a>
+        )}
 
-      <Menu>
-        <MenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Actions for ${file.name}`}
-              className="size-6 opacity-0 focus-visible:opacity-100 group-hover/file:opacity-100 data-open:opacity-100 pointer-coarse:opacity-100"
-            />
-          }
-        >
-          <IconDots aria-hidden="true" />
-        </MenuTrigger>
-        <MenuContent align="end">
-          <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>
-          <MenuItem data-destructive onSelect={() => remove.mutate({ params: { path } })}>
-            Delete
-          </MenuItem>
-        </MenuContent>
-      </Menu>
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Actions for ${file.name}`}
+                className="size-6 opacity-0 focus-visible:opacity-100 group-hover/file:opacity-100 data-open:opacity-100 pointer-coarse:opacity-100"
+              />
+            }
+          >
+            <IconDots aria-hidden="true" />
+          </MenuTrigger>
+          <MenuContent align="end">
+            <MenuItem onSelect={() => setRenaming(true)}>Rename</MenuItem>
+            <MenuItem data-destructive onSelect={() => remove.mutate({ params: { path } })}>
+              Delete
+            </MenuItem>
+          </MenuContent>
+        </Menu>
 
-      <NameDialog
-        title="Rename"
-        label="Name"
-        start={file.name}
-        open={renaming}
-        onOpenChange={setRenaming}
-        onSave={(name) => rename.mutate({ params: { path }, body: { name } })}
-      />
-    </div>
+        <NameDialog
+          title="Rename"
+          label="Name"
+          start={file.name}
+          open={renaming}
+          onOpenChange={setRenaming}
+          onSave={(name) => rename.mutate({ params: { path }, body: { name } })}
+        />
+      </div>
+
+      {rename.error && <p className="px-1 text-danger">{messageOf(rename.error)}</p>}
+    </>
   )
 }

@@ -1,16 +1,12 @@
 package core
 
 import (
-	"archive/tar"
 	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
-	"io"
 	"log/slog"
-	"mime"
 	"net/http"
 	"net/url"
 	"os"
@@ -384,55 +380,6 @@ func (c *Core) showAllFiles(ctx context.Context) error {
 	}
 
 	return nil
-}
-
-func (c *Core) deliverFile(ctx context.Context, r *run, inside string) (string, error) {
-	if !filepath.IsAbs(inside) {
-		inside = filepath.Join(workFolder, inside)
-	}
-
-	archive, err := c.box.Take(ctx, environmentName(r.thread.ID), inside)
-	if err != nil {
-		return "", fmt.Errorf("the file %s was not found in the environment", inside)
-	}
-	defer archive.Close()
-
-	content := tar.NewReader(archive)
-
-	entry, err := content.Next()
-	if err != nil || entry.Typeflag != tar.TypeReg {
-		return "", errors.New("give the path of one file, not of a folder")
-	}
-	if entry.Size > maxFile {
-		return "", errors.New("one file can be 100 MB at most")
-	}
-
-	file := db.SaveFileParams{
-		ID:        uuid.New(),
-		ProjectID: r.project.ID,
-		Name:      filepath.Base(inside),
-		MediaType: mime.TypeByExtension(filepath.Ext(inside)),
-		ThreadID:  &r.thread.ID,
-	}
-
-	file.Size, err = c.store(r.project.ID, file.ID, io.LimitReader(content, maxFile))
-	if err == nil {
-		_, err = c.queries.SaveFile(ctx, file)
-	}
-	if err != nil {
-		os.Remove(c.filePath(r.project.ID, file.ID))
-		return "", err
-	}
-
-	c.refreshFiles(ctx, r.project.ID)
-	c.events.Changed(path(r.project.ID, ""))
-
-	link := fmt.Sprintf("[%s](/api/projects/%s/files/%s/content)", file.Name, r.project.ID, file.ID)
-	if strings.HasPrefix(file.MediaType, "image/") {
-		link = "!" + link
-	}
-
-	return fmt.Sprintf("The file is delivered. The owner sees it in this thread and in Context, Files. Its id is %s. To show it in a message, write this Markdown: %s", file.ID, link), nil
 }
 
 func (c *Core) removeEnvironment(ctx context.Context, thread db.Thread) {

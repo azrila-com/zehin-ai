@@ -62,6 +62,9 @@ type File struct {
 	MessageID *uuid.UUID
 	ThreadID  *uuid.UUID
 	CreatedAt time.Time
+	Author    string
+	StepID    *uuid.UUID
+	Text      *bool
 }
 
 type Instruction struct {

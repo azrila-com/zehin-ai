@@ -68,14 +68,14 @@ pnpm setup-link                               # prints the link that sets the ow
 | Command                              | What it does                                                                                                                  |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm check`                         | Runs Biome, the TypeScript check and `go vet`.                                                                                |
-| `go test ./server/...`               | Runs the tests of the server. The paragraph below the table says what the tests with Docker and PostgreSQL need.              |
+| `pnpm test`                          | Runs the tests of the server with the PostgreSQL of `docker compose up -d`. The paragraph below the table says more.          |
 | `pnpm gen`                           | Generates the database code from SQL and the API types from the server. Run it after a change to a query or an API operation. |
 | `pnpm build`                         | Builds the web app into the server and writes `bin/zehin`.                                                                    |
 | `go run -tags sample ./server`       | Starts the server with the sample connector.                                                                                  |
 | `pnpm --filter @zehin/desktop dev`   | Starts the desktop app.                                                                                                       |
 | `pnpm --filter @zehin/desktop build` | Builds `Zehin AI.app`.                                                                                                        |
 
-A test that needs Docker runs when `ZEHIN_TEST_IMAGE` names an image of thread environments. A test that also needs PostgreSQL runs when `ZEHIN_TEST_DATABASE_URL` is the connection string of a development database. These tests use the runtime in `ZEHIN_ENV_RUNTIME`, or the default runtime of Docker. They keep their data in a folder below the temporary folder, and Docker must see that folder at the same path.
+A test that needs PostgreSQL runs when `ZEHIN_TEST_DATABASE_URL` is the connection string of a development database. `pnpm test` takes it from `dev.env`. A test without Docker creates its own database on that server and drops it. A test that needs Docker runs when `ZEHIN_TEST_IMAGE` names an image of thread environments. When such a test also needs PostgreSQL, it works in the development database itself and removes its projects at the end. The tests with Docker use the runtime in `ZEHIN_ENV_RUNTIME`, or the default runtime of Docker. They keep their data in a folder below the temporary folder, and Docker must see that folder at the same path.
 
 A release signs the update of the desktop app with the key in the `TAURI_SIGNING_PRIVATE_KEY` secret of the repository. `desktop/src-tauri/tauri.conf.json` holds the public key. A build on your computer does not need the key.
 
@@ -114,7 +114,13 @@ Each step of the coordinator or a thread is one run of `claude -p` or `codex exe
 
 ### Files
 
-One file can be 100 MB at most.
+Each project has one tree of files and folders. The database holds the tree. The bytes of a file stay in `ZEHIN_DATA/projects/<project>/files/<id>`.
+
+- **Paths.** A path uses `/`, for example `chat/2026-12/report.pdf`. A rename or a move changes the path and keeps the id, so a link to the file keeps working.
+- **Names.** A name has 1 to 200 characters, at most 255 bytes and no `/`. A name is unique in its folder. A new file with a name that the folder already has gets a number, for example `report (2).pdf`.
+- **Placement.** A file that the owner attaches to a message lands in `chat/<year-month>/`. A file that a thread delivers lands in `threads/<thread name>/`. An upload in Context lands at the top level or in the chosen folder.
+- **Record.** Each file records its author (the owner, the coordinator or a thread), the step that wrote it, the time, and whether its content reads as text.
+- **Limit.** One file can be 100 MB at most.
 
 ### Thread environments
 

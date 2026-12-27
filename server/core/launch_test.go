@@ -215,11 +215,11 @@ func TestFileChangesReachARunningEnvironment(t *testing.T) {
 	}
 
 	c.inside(t, r, "echo D > /work/d.txt")
-	if _, err := c.deliverFile(ctx, r, "d.txt"); err != nil {
+	if _, err := c.deliverFromEnvironment(ctx, r, "d.txt"); err != nil {
 		t.Fatal(err)
 	}
 
-	if seen := c.inside(t, r, "ls /files | xargs && cat /files/d.txt"); seen != "a2.txt d.txt docs\nD" {
+	if seen := c.inside(t, r, "ls /files | xargs && cat /files/threads/one/d.txt"); seen != "a2.txt docs threads\nD" {
 		t.Errorf("after the delivery the environment sees %q", seen)
 	}
 
@@ -236,14 +236,14 @@ func TestFileChangesReachARunningEnvironment(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(seen, "PROMPT\na2.txt d.txt stray.txt\n") || strings.Contains(seen, "deleted") {
+	if !strings.HasPrefix(seen, "PROMPT\na2.txt stray.txt threads\n") || strings.Contains(seen, "deleted") {
 		t.Errorf("the second step printed %q. The start of a step must leave the folder as it is.", seen)
 	}
 
 	if _, err := c.put(project.ID, "e.txt", nil, "E"); err != nil {
 		t.Fatal(err)
 	}
-	if seen := c.inside(t, r, "ls /files | xargs"); seen != "a2.txt d.txt e.txt" {
+	if seen := c.inside(t, r, "ls /files | xargs"); seen != "a2.txt e.txt threads" {
 		t.Errorf("after the next change the environment sees %q", seen)
 	}
 
@@ -285,7 +285,7 @@ func TestServerStartBringsTheFilesFoldersUpToDate(t *testing.T) {
 	}
 
 	older := c.newProject(t, t.Name()+", without a folder")
-	old := db.SaveFileParams{ID: uuid.New(), ProjectID: older.ID, Name: "old.txt"}
+	old := db.SaveFileParams{ID: uuid.New(), ProjectID: older.ID, Name: "old.txt", Author: "owner"}
 
 	if _, err := c.store(older.ID, old.ID, strings.NewReader("OLD")); err != nil {
 		t.Fatal(err)

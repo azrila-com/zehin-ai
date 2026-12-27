@@ -110,7 +110,9 @@ func (c *Core) render(ctx context.Context, message db.Message) string {
 
 	files, _ := c.queries.MessageFiles(ctx, []uuid.UUID{message.ID})
 	for _, file := range files {
-		fmt.Fprintf(&text, "\n[Attached file %q, id %s, %s, %d bytes. Open it with read_file.]", file.Name, file.ID, file.MediaType, file.Size)
+		place, _ := c.pathOf(ctx, file.ProjectID, file.ID)
+
+		fmt.Fprintf(&text, "\n[Attached file %q, path %s, id %s, %s, %d bytes. Open it with read_file.]", file.Name, place, file.ID, file.MediaType, file.Size)
 	}
 
 	return text.String()

@@ -522,7 +522,7 @@ func codeTools(c *Core, r *run) []tool {
 		call: typed(func(ctx context.Context, r *run, arguments struct {
 			Path string `json:"path"`
 		}) (string, error) {
-			return c.deliverFile(ctx, r, arguments.Path)
+			return c.deliverFromEnvironment(ctx, r, arguments.Path)
 		}),
 	}}
 

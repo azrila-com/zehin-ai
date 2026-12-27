@@ -367,6 +367,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the files and folders in one folder of the project files */
+        get: operations["list-files"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project}/files/{file}": {
         parameters: {
             query?: never;
@@ -401,6 +418,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project}/files/{file}/parent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Move a file or a folder to another folder */
+        put: operations["move-file"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project}/folders": {
         parameters: {
             query?: never;
@@ -410,7 +444,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create an empty folder in the project files */
+        /** Create an empty folder in the project files. An existing folder with this name is returned. */
         post: operations["create-folder"];
         delete?: never;
         options?: never;
@@ -1215,6 +1249,11 @@ export interface components {
         File: {
             /** Format: date-time */
             at: string;
+            /**
+             * @description Who wrote the file
+             * @enum {string}
+             */
+            author: "owner" | "coordinator" | "thread";
             folder: boolean;
             /** Format: uuid */
             id: string;
@@ -1224,6 +1263,7 @@ export interface components {
              * @description Message that the file was sent with
              */
             message: string | null;
+            /** @description Unique in its folder */
             name: string;
             /**
              * Format: uuid
@@ -1232,6 +1272,13 @@ export interface components {
             parent: string | null;
             /** Format: int64 */
             size: number;
+            /**
+             * Format: uuid
+             * @description Step that wrote the file. Null for a file of the owner.
+             */
+            step: string | null;
+            /** @description True when the content reads as text */
+            text: boolean;
             /**
              * Format: uuid
              * @description Thread that delivered the file
@@ -1252,6 +1299,20 @@ export interface components {
             goal: string;
             instructions: components["schemas"]["Entry"][];
             memory: components["schemas"]["Entry"][];
+        };
+        Listing: {
+            /** @description Folders first, then files, each by name */
+            files: components["schemas"]["File"][];
+            /**
+             * Format: uuid
+             * @description Id of the listed folder. Null at the top level.
+             */
+            folder: string | null;
+            /**
+             * @description Path of the listed folder. Empty at the top level.
+             * @example chat/2026-12
+             */
+            path: string;
         };
         Look: {
             /** @enum {string} */
@@ -1294,6 +1355,13 @@ export interface components {
             efforts: string[];
             id: string;
             name: string;
+        };
+        MoveFileInputBody: {
+            /**
+             * Format: uuid
+             * @description Folder that receives the file. Null moves it to the top level.
+             */
+            parent: string | null;
         };
         Note: {
             /** Format: date-time */
@@ -2589,6 +2657,40 @@ export interface operations {
             };
         };
     };
+    "list-files": {
+        parameters: {
+            query?: {
+                /** @description Path of a folder. Without it, the top level is listed. */
+                path?: string;
+            };
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Listing"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     "delete-file": {
         parameters: {
             query?: never;
@@ -2632,6 +2734,40 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["RenameFileInputBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "move-file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveFileInputBody"];
             };
         };
         responses: {
