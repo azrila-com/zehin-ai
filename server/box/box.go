@@ -200,6 +200,11 @@ func (b *Box) Remove(ctx context.Context, id string) error {
 	return err
 }
 
+func (b *Box) Rename(ctx context.Context, id, name string) error {
+	_, err := b.docker.ContainerRename(ctx, id, client.ContainerRenameOptions{NewName: name})
+	return err
+}
+
 func (b *Box) Exists(ctx context.Context, id string) bool {
 	_, err := b.docker.ContainerInspect(ctx, id, client.ContainerInspectOptions{})
 	return err == nil
