@@ -9,6 +9,7 @@ import {
   useParams,
   useSearch,
 } from "@tanstack/react-router"
+import { ImageViewer } from "@zehin/ui/image-viewer"
 import { useShortcut } from "@zehin/ui/shortcuts"
 import { useRef } from "react"
 import { inbox, isSignedOut, projects, session } from "../api"
@@ -84,6 +85,7 @@ function App() {
       </nav>
 
       <Palette />
+      <ImageViewer />
     </div>
   )
 }

@@ -1,11 +1,14 @@
 import { IconCheck, IconCopy } from "@tabler/icons-react"
 import { Button } from "@zehin/ui/button"
+import { ImageViewerTrigger } from "@zehin/ui/image-viewer"
 import { Tooltip } from "@zehin/ui/tooltip"
-import { type ComponentProps, useRef, useState } from "react"
+import { type ComponentProps, createContext, useContext, useRef, useState } from "react"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 
-const parts = { pre: CodeBlock, a: OutsideLink }
+const Linked = createContext(false)
+
+const parts = { pre: CodeBlock, a: OutsideLink, img: Picture }
 
 export function Markdown({ text }: { text: string }) {
   return (
@@ -52,7 +55,25 @@ function CodeBlock({ children }: ComponentProps<"pre">) {
 function OutsideLink({ href, children }: ComponentProps<"a">) {
   return (
     <a href={href} target="_blank" rel="noreferrer">
-      {children}
+      <Linked value={true}>{children}</Linked>
     </a>
+  )
+}
+
+function Picture({ src, alt, title }: ComponentProps<"img">) {
+  const linked = useContext(Linked)
+  const [broken, setBroken] = useState<string>()
+  const image = <img src={src} alt={alt} title={title} onError={() => setBroken(src)} />
+
+  if (!src || linked || broken === src) return image
+
+  return (
+    <ImageViewerTrigger
+      pictures={[{ name: alt ?? "", address: src }]}
+      aria-label={alt ? `Open ${alt}` : "Open the image"}
+      className="block w-fit max-w-full cursor-default outline-ink outline-offset-2 hover:opacity-85 focus-visible:outline-2"
+    >
+      {image}
+    </ImageViewerTrigger>
   )
 }

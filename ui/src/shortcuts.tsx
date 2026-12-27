@@ -17,7 +17,7 @@ export function Kbd({ keys, className }: { keys: string; className?: string }) {
             key={key}
             className="mx-px inline-block min-w-5 rounded border border-current px-1 text-center font-[system-ui]"
           >
-            {formatShortcut(key)}
+            {key === "+" ? key : formatShortcut(key)}
           </kbd>
         ),
       )}

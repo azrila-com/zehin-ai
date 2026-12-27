@@ -53,6 +53,16 @@ const groups = [
       ["escape", "Cancel the edit"],
     ],
   },
+  {
+    title: "Image viewer",
+    rows: [
+      ["+ -", "Zoom in or out"],
+      ["0", "Fit the image to the view"],
+      ["arrowleft arrowright arrowup arrowdown", "Move the zoomed image"],
+      ["arrowleft arrowright", "Show the previous or the next image"],
+      ["escape", "Close the viewer"],
+    ],
+  },
 ]
 
 export function Shortcuts({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
