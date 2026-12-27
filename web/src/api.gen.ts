@@ -1166,6 +1166,8 @@ export interface components {
             help: string;
         } | null;
         Field: {
+            /** @description Address of a page of the service that explains how to get the value. Empty when the connector names none. */
+            guide: string;
             help: string;
             label: string;
             /** @description True when the value has one entry on each line */
