@@ -49,6 +49,11 @@ function ProjectScreen() {
 
   useCommand(pane, toggle, "mod+i")
 
+  function collapse() {
+    setClosed(true)
+    if (thread) navigate({ to: "/projects/$project", params: { project } })
+  }
+
   return (
     <div className="flex h-full min-w-0 flex-col">
       <header className="flex h-11 shrink-0 items-center gap-1 border-line border-b px-4">
@@ -109,7 +114,8 @@ function ProjectScreen() {
             tab={tab ?? "threads"}
             thread={thread}
             wide={full}
-            className={`h-full min-h-0 w-full shrink-0 flex-col border-line md:w-96 md:border-l ${beside ? "flex" : "hidden md:flex"}`}
+            className={`h-full min-h-0 w-full shrink-0 flex-col ${beside ? "flex" : "hidden md:flex"}`}
+            onCollapse={collapse}
           />
         )}
       </div>
