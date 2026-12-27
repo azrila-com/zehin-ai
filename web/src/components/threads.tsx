@@ -17,6 +17,8 @@ import { ThreadRef } from "./lines"
 import { RequestQueue } from "./request-card"
 import { Timeline } from "./timeline"
 
+const open = "data-[status=active]:bg-hover data-[status=active]:text-ink"
+
 export function ThreadList({ project }: { project: string }) {
   const { data } = useSuspenseQuery(threads(project))
 
@@ -38,7 +40,7 @@ export function ThreadList({ project }: { project: string }) {
               <ul>
                 {group.map((thread) => (
                   <li key={thread.id}>
-                    <ThreadRef row project={project} thread={thread} />
+                    <ThreadRef row project={project} thread={thread} className={open} />
                   </li>
                 ))}
               </ul>

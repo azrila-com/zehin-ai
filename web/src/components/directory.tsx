@@ -7,7 +7,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { PasswordInput } from "@zehin/ui/password-input"
 import { Row } from "@zehin/ui/row"
 import { type FormEvent, useState } from "react"
-import { type Account, accounts, api, type Connector, connectors } from "../api"
+import { type Account, accounts, api, type Connector, connectors, messageOf } from "../api"
 import { formatTime } from "../time"
 import { AccountForm } from "./account-form"
 import { CopyButton } from "./markdown"
@@ -127,12 +127,13 @@ function Copyable({ label, value }: { label: string; value: string }) {
 }
 
 function Tools({ account }: { account: string }) {
-  const { data, error } = useQuery(
+  const { data, error, isPending } = useQuery(
     api.queryOptions("get", "/api/accounts/{account}/tools", { params: { path: { account } } }),
   )
 
-  if (error) return <p className="pt-2 text-danger text-xs">{error.detail}</p>
-  if (!data) return <p className="pt-2 text-muted text-xs">Loading…</p>
+  if (isPending) return <p className="pt-2 text-muted text-xs">Loading…</p>
+  if (error || !data) return <p className="pt-2 text-danger text-xs">{messageOf(error)}</p>
+  if (data.length === 0) return <p className="pt-2 text-muted text-xs">This account offers no tools.</p>
 
   return (
     <ul className="flex flex-col gap-1 pt-2">
