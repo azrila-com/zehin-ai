@@ -122,7 +122,7 @@ A thread that runs code works in a [Sysbox](https://github.com/nestybox/sysbox) 
 
 - The image holds Python, Node.js, Ruby, PHP, Java, Go, Rust, C and C++ build tools, Docker with Compose, PostgreSQL, Redis, Chromium for Playwright and git. `image/Dockerfile` sets the versions.
 - Git inside the environment talks to the Git proxy of the server with a credential of that thread. Connector tokens stay on the server.
-- The files of the project are under `/files`, read-only. A change of the files shows there at once.
+- The files of the project are under `/files`, read-only. The server updates the folder behind it with every change of a file, so a running environment sees the change at once. When the server starts, it compares the folder of every project with the database.
 - When an environment does not start three times in a row, the server makes a new one and clones the repositories again with the commits that it saved. The thread reads a note about it. The old environment stays as the stopped container `zehin-env-<thread>-old` until the thread is resolved, so you can copy files out of it with `docker export`.
 - **Limited** network access sends outbound requests through a proxy on the server. The proxy allows package registries, the provider of the CLI and the domains that the owner lists. **None** allows the provider of the CLI only. **Full** has no proxy.
 - Sysbox shares the kernel of the server. It does not isolate as strongly as a virtual machine. [Its limits](https://github.com/nestybox/sysbox/blob/master/docs/user-guide/limitations.md)

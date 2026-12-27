@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -34,8 +35,16 @@ func withDatabase(t *testing.T) (*Core, db.Project) {
 
 	c := withDocker(t, pool)
 
+	return c, c.newProject(t, t.Name())
+}
+
+func (c *Core) newProject(t *testing.T, name string) db.Project {
+	t.Helper()
+
+	ctx := context.Background()
+
 	project, err := c.queries.CreateProject(ctx, db.CreateProjectParams{
-		Name: t.Name(), Icon: "folder", Color: "gray",
+		Name: name, Icon: "folder", Color: "gray",
 		CoordinatorProvider: "claude", CoordinatorModel: "test", CoordinatorEffort: "high",
 	})
 	if err != nil {
@@ -44,7 +53,7 @@ func withDatabase(t *testing.T) (*Core, db.Project) {
 
 	t.Cleanup(func() {
 		c.discard(ctx, project.ID)
-		pool.Exec(ctx, "delete from projects where id = $1", project.ID)
+		c.pool.Exec(ctx, "delete from projects where id = $1", project.ID)
 	})
 
 	if err := c.queries.SetProjectEnvironment(ctx, db.SetProjectEnvironmentParams{ID: project.ID, Network: "full", Domains: []string{}}); err != nil {
@@ -54,7 +63,7 @@ func withDatabase(t *testing.T) (*Core, db.Project) {
 		t.Fatal(err)
 	}
 
-	return c, project
+	return project
 }
 
 func (c *Core) newThread(t *testing.T, project db.Project, name string) *run {
@@ -119,17 +128,48 @@ func (c *Core) step(r *run, script string) (string, error) {
 	return string(output), err
 }
 
+func held(t *testing.T, folder string) string {
+	t.Helper()
+
+	var entries []string
+
+	err := filepath.WalkDir(folder, func(path string, entry os.DirEntry, err error) error {
+		if err != nil || path == folder {
+			return err
+		}
+
+		inside, _ := filepath.Rel(folder, path)
+		if entry.IsDir() {
+			entries = append(entries, inside+"/")
+			return nil
+		}
+
+		content, err := os.ReadFile(path)
+		entries = append(entries, inside+"="+string(content))
+
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	return strings.Join(entries, " ")
+}
+
 func TestFileChangesReachARunningEnvironment(t *testing.T) {
 	c, project := withDatabase(t)
 	ctx := t.Context()
 	r := c.newThread(t, project, "one")
+	tree := c.treeFolder(project.ID)
 
 	first, err := c.put(project.ID, "a.txt", nil, "A")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(c.treeFolder(project.ID)); err == nil {
-		t.Fatal("the folder is there before the first environment of the project")
+
+	before, err := os.Stat(tree)
+	if err != nil {
+		t.Fatalf("the folder is not there after the first file of the project: %v", err)
 	}
 
 	seen, err := c.step(r, "cat; echo; ls /files | xargs; grep ' /files ' /proc/self/mountinfo")
@@ -139,8 +179,6 @@ func TestFileChangesReachARunningEnvironment(t *testing.T) {
 	if !strings.HasPrefix(seen, "PROMPT\na.txt\n") || strings.Contains(seen, "deleted") {
 		t.Errorf("the first step printed %q", seen)
 	}
-
-	before, _ := os.Stat(c.treeFolder(project.ID))
 
 	folder := &folderInput{Project: project.ID}
 	folder.Body.Name = "docs"
@@ -190,16 +228,89 @@ func TestFileChangesReachARunningEnvironment(t *testing.T) {
 	if _, err := c.deleteFile(ctx, &fileID{Project: project.ID, File: docs.Body.ID}); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(tree, "stray.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	seen, err = c.step(r, "cat; echo; ls /files | xargs; grep ' /files ' /proc/self/mountinfo")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(seen, "PROMPT\na2.txt d.txt\n") || strings.Contains(seen, "deleted") {
-		t.Errorf("the second step printed %q", seen)
+	if !strings.HasPrefix(seen, "PROMPT\na2.txt d.txt stray.txt\n") || strings.Contains(seen, "deleted") {
+		t.Errorf("the second step printed %q. The start of a step must leave the folder as it is.", seen)
 	}
 
-	after, _ := os.Stat(c.treeFolder(project.ID))
+	if _, err := c.put(project.ID, "e.txt", nil, "E"); err != nil {
+		t.Fatal(err)
+	}
+	if seen := c.inside(t, r, "ls /files | xargs"); seen != "a2.txt d.txt e.txt" {
+		t.Errorf("after the next change the environment sees %q", seen)
+	}
+
+	after, _ := os.Stat(tree)
+	if !os.SameFile(before, after) {
+		t.Error("the folder was replaced")
+	}
+}
+
+func TestServerStartBringsTheFilesFoldersUpToDate(t *testing.T) {
+	c, project := withDatabase(t)
+	ctx := t.Context()
+	tree := c.treeFolder(project.ID)
+
+	folder := &folderInput{Project: project.ID}
+	folder.Body.Name = "docs"
+
+	docs, err := c.createFolder(ctx, folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, parent := range map[string]*uuid.UUID{"a.txt": nil, "b.txt": nil, "c.txt": &docs.Body.ID} {
+		if _, err := c.put(project.ID, name, parent, strings.ToUpper(name[:1])); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	before, _ := os.Stat(tree)
+
+	for _, gone := range []string{"a.txt", "b.txt", "docs"} {
+		if err := os.RemoveAll(filepath.Join(tree, gone)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, stray := range []string{"a.txt", "stray.txt"} {
+		if err := os.WriteFile(filepath.Join(tree, stray), []byte("stray"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	older := c.newProject(t, t.Name()+", without a folder")
+	old := db.SaveFileParams{ID: uuid.New(), ProjectID: older.ID, Name: "old.txt"}
+
+	if _, err := c.store(older.ID, old.ID, strings.NewReader("OLD")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.queries.SaveFile(ctx, old); err != nil {
+		t.Fatal(err)
+	}
+
+	empty := c.newProject(t, t.Name()+", without files")
+
+	if err := c.showAllFiles(ctx); err != nil {
+		t.Fatal(err)
+	}
+
+	if have := held(t, tree); have != "a.txt=A b.txt=B docs/ docs/c.txt=C" {
+		t.Errorf("the folder holds %q after the start", have)
+	}
+	if have := held(t, c.treeFolder(older.ID)); have != "old.txt=OLD" {
+		t.Errorf("the folder of a project that had none holds %q after the start", have)
+	}
+	if have := held(t, c.treeFolder(empty.ID)); have != "" {
+		t.Errorf("the folder of a project without files holds %q after the start", have)
+	}
+
+	after, _ := os.Stat(tree)
 	if !os.SameFile(before, after) {
 		t.Error("the folder was replaced")
 	}
@@ -327,10 +438,7 @@ func TestThreadsOfOneProjectLaunchTogether(t *testing.T) {
 	close(stop)
 	changing.Wait()
 
-	if err := c.showFiles(ctx, project.ID); err != nil {
-		t.Fatal(err)
-	}
-	if left, _ := os.ReadDir(c.treeFolder(project.ID)); len(left) != 1 || left[0].Name() != "base.txt" {
-		t.Errorf("the folder holds %v at the end", left)
+	if have := held(t, c.treeFolder(project.ID)); have != "base.txt=BASE" {
+		t.Errorf("the folder holds %q at the end", have)
 	}
 }

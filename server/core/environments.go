@@ -120,10 +120,6 @@ func (c *Core) rebuildEnvironment(ctx context.Context, in *projectID) (*struct{}
 }
 
 func (c *Core) launchInEnvironment(ctx context.Context, r *run, spec box.Spec) (*box.Process, error) {
-	if err := c.showFiles(ctx, r.project.ID); err != nil {
-		return nil, err
-	}
-
 	container, note, err := c.environment(ctx, r)
 	if err != nil {
 		return nil, err
@@ -372,13 +368,22 @@ func (c *Core) showFiles(ctx context.Context, project uuid.UUID) error {
 }
 
 func (c *Core) refreshFiles(ctx context.Context, project uuid.UUID) {
-	if _, err := os.Stat(c.treeFolder(project)); err != nil {
-		return
-	}
-
 	if err := c.showFiles(context.WithoutCancel(ctx), project); err != nil {
 		slog.Error("files in the environments are not up to date", "project", project, "error", err)
 	}
+}
+
+func (c *Core) showAllFiles(ctx context.Context) error {
+	projects, err := c.queries.Projects(ctx)
+	if err != nil {
+		return err
+	}
+
+	for _, project := range projects {
+		c.refreshFiles(ctx, project.ID)
+	}
+
+	return nil
 }
 
 func (c *Core) deliverFile(ctx context.Context, r *run, inside string) (string, error) {
