@@ -37,7 +37,7 @@ import {
 import { useCommand } from "../commands"
 import { upload } from "../upload"
 import { type Target, useDraft } from "./draft"
-import { FileCard, Thumbnail, Viewer } from "./files"
+import { FileCard, Thumbnail } from "./files"
 
 type Props = {
   project: string
@@ -75,7 +75,6 @@ export function Composer({ project, thread, running, placeholder, onSend, dock, 
   const [mentions, setMentions] = useState<Mention[]>([])
   const [problem, setProblem] = useState("")
   const [dragging, setDragging] = useState(false)
-  const [viewing, setViewing] = useState<number | null>(null)
 
   const send = api.useMutation("put", "/api/projects/{project}/messages/{message}", {
     onError: (error) => setProblem(messageOf(error)),
@@ -271,8 +270,8 @@ export function Composer({ project, thread, running, placeholder, onSend, dock, 
                 <Removable key={`${item.file.name}-${index}`} label="Remove the file" onRemove={() => detach(item)}>
                   {item.address ? (
                     <Thumbnail
-                      picture={{ name: item.file.name, address: item.address }}
-                      onOpen={() => setViewing(pictures.findIndex((picture) => picture.address === item.address))}
+                      pictures={pictures}
+                      index={pictures.findIndex((picture) => picture.address === item.address)}
                     />
                   ) : (
                     <FileCard name={item.file.name} />
@@ -336,8 +335,6 @@ export function Composer({ project, thread, running, placeholder, onSend, dock, 
           </div>
         </div>
       </form>
-
-      <Viewer pictures={pictures} index={viewing} onIndexChange={setViewing} />
 
       <Popover open={Boolean(draft.target)} onOpenChange={(open) => !open && draft.close()}>
         <PopoverContent

@@ -68,6 +68,14 @@ func exists(path ...string) bool {
 	return err == nil
 }
 
+func empty(folder string) {
+	entries, _ := os.ReadDir(folder)
+
+	for _, entry := range entries {
+		os.RemoveAll(filepath.Join(folder, entry.Name()))
+	}
+}
+
 func arch(amd64, arm64 string) string {
 	if runtime.GOARCH == "arm64" {
 		return arm64

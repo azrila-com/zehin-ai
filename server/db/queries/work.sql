@@ -116,7 +116,7 @@ update steps set threads = array_append(threads, sqlc.arg(thread)::uuid)
 where id = sqlc.arg(id) and not sqlc.arg(thread)::uuid = any(threads);
 
 -- name: AddNotice :exec
-insert into notices (project_id, thread_id, about, body) values ($1, $2, $3, $4);
+insert into notices (project_id, thread_id, about, body, step_id) values ($1, $2, $3, $4, $5);
 
 -- name: UnreadMessages :many
 select * from messages

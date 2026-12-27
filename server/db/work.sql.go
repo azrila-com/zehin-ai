@@ -14,7 +14,7 @@ import (
 )
 
 const addNotice = `-- name: AddNotice :exec
-insert into notices (project_id, thread_id, about, body) values ($1, $2, $3, $4)
+insert into notices (project_id, thread_id, about, body, step_id) values ($1, $2, $3, $4, $5)
 `
 
 type AddNoticeParams struct {
@@ -22,6 +22,7 @@ type AddNoticeParams struct {
 	ThreadID  *uuid.UUID
 	About     *uuid.UUID
 	Body      string
+	StepID    *uuid.UUID
 }
 
 func (q *Queries) AddNotice(ctx context.Context, arg AddNoticeParams) error {
@@ -30,6 +31,7 @@ func (q *Queries) AddNotice(ctx context.Context, arg AddNoticeParams) error {
 		arg.ThreadID,
 		arg.About,
 		arg.Body,
+		arg.StepID,
 	)
 	return err
 }

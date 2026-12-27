@@ -43,8 +43,10 @@ type Core struct {
 
 	runs     sync.Map
 	live     sync.Map
+	stuck    sync.Map
 	links    links
-	builders builders
+	builders locks
+	trees    locks
 	mirrors  mirrors
 }
 
@@ -96,6 +98,10 @@ func (c *Core) Internal() http.Handler {
 }
 
 func (c *Core) Resume(ctx context.Context) error {
+	if err := c.showAllFiles(ctx); err != nil {
+		return err
+	}
+
 	go c.schedule(ctx)
 
 	go func() {

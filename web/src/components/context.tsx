@@ -1,13 +1,13 @@
 import { IconDots, IconFileText, IconFolder, IconPencil, IconPlus, IconTrash } from "@tabler/icons-react"
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Button } from "@zehin/ui/button"
+import { ImageViewerTrigger } from "@zehin/ui/image-viewer"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@zehin/ui/menu"
 import { Textarea } from "@zehin/ui/textarea"
 import { Tooltip } from "@zehin/ui/tooltip"
 import { type ReactNode, useRef, useState } from "react"
 import { api, type Entry, knowledge, messageOf, type File as Saved } from "../api"
 import { upload } from "../upload"
-import { Viewer } from "./files"
 import { NameDialog } from "./name-dialog"
 
 type Save = (body: string) => void
@@ -268,7 +268,6 @@ function Row({ project, file }: { project: string; file: Saved }) {
   const rename = api.useMutation("put", "/api/projects/{project}/files/{file}/name")
   const remove = api.useMutation("delete", "/api/projects/{project}/files/{file}")
   const [renaming, setRenaming] = useState(false)
-  const [viewing, setViewing] = useState<number | null>(null)
   const path = { project, file: file.id }
   const address = `/api/projects/${project}/files/${file.id}/content`
   const image = file.mediaType.startsWith("image/")
@@ -280,13 +279,12 @@ function Row({ project, file }: { project: string; file: Saved }) {
         <Icon aria-hidden="true" className="size-4 shrink-0 text-muted" />
         {file.folder && <span className="min-w-0 flex-1 truncate">{file.name}</span>}
         {image && (
-          <button
-            type="button"
-            onClick={() => setViewing(0)}
+          <ImageViewerTrigger
+            pictures={[{ name: file.name, address }]}
             className="min-w-0 flex-1 cursor-default truncate text-left outline-ink hover:underline focus-visible:outline-2"
           >
             {file.name}
-          </button>
+          </ImageViewerTrigger>
         )}
         {!file.folder && !image && (
           <a
@@ -298,8 +296,6 @@ function Row({ project, file }: { project: string; file: Saved }) {
             {file.name}
           </a>
         )}
-
-        <Viewer pictures={[{ name: file.name, address }]} index={viewing} onIndexChange={setViewing} />
 
         <Menu>
           <MenuTrigger

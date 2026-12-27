@@ -161,6 +161,7 @@ func (c *Core) change(ctx context.Context, project uuid.UUID, apply func(queries
 		return err
 	}
 
+	c.refreshFiles(ctx, project)
 	c.changedFiles(project)
 	return nil
 }
