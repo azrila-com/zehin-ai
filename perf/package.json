@@ -1,0 +1,13 @@
+{
+  "name": "zehin-perf",
+  "private": true,
+  "type": "module",
+  "description": "Test data and loading measurements for the web app. Not part of the product.",
+  "scripts": {
+    "seed": "node seed.mjs",
+    "measure": "node measure.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}
