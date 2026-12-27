@@ -4,6 +4,7 @@ import { Link, useNavigate } from "@tanstack/react-router"
 import { Button } from "@zehin/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@zehin/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuSeparator, MenuTrigger } from "@zehin/ui/menu"
+import { Resizable } from "@zehin/ui/resizable"
 import { Kbd } from "@zehin/ui/shortcuts"
 import { Tooltip } from "@zehin/ui/tooltip"
 import { useState } from "react"
@@ -18,7 +19,7 @@ import { Shortcuts } from "./shortcuts"
 const item =
   "flex cursor-default items-center gap-2 rounded-md px-2 py-1 text-muted hover:bg-hover data-[status=active]:bg-hover data-[status=active]:text-ink"
 
-export function Sidebar({ className }: { className: string }) {
+export function Sidebar({ wide, className }: { wide: boolean; className: string }) {
   const { data } = useSuspenseQuery(projects)
   const { data: waiting } = useSuspenseQuery(inbox)
   const asked = new Set(waiting.map((request) => request.project))
@@ -27,7 +28,17 @@ export function Sidebar({ className }: { className: string }) {
   const archived = data.filter((project) => project.archived)
 
   return (
-    <aside className={`shrink-0 flex-col gap-1 border-line p-2 md:w-60 md:border-r ${className}`}>
+    <Resizable
+      edge="right"
+      saveAs="sidebar-width"
+      defaultWidth={240}
+      minWidth={192}
+      maxWidth={384}
+      reserve={704}
+      disabled={wide}
+      aria-label="Resize the sidebar"
+      className={`shrink-0 flex-col gap-1 p-2 ${className}`}
+    >
       <Link to="/" className="cursor-default px-2 py-1 font-semibold">
         Zehin AI
       </Link>
@@ -54,7 +65,7 @@ export function Sidebar({ className }: { className: string }) {
       </nav>
 
       <ProfileMenu />
-    </aside>
+    </Resizable>
   )
 }
 

@@ -67,7 +67,7 @@ function App() {
 
   return (
     <div className="flex h-full flex-col md:flex-row">
-      <Sidebar className={listed ? "flex min-h-0 flex-1" : "hidden md:flex"} />
+      <Sidebar wide={Boolean(listed)} className={listed ? "flex min-h-0 flex-1" : "hidden md:flex"} />
 
       <main className={`min-h-0 min-w-0 flex-1 overflow-auto ${listed ? "hidden md:block" : ""}`}>
         <Outlet />
