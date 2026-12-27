@@ -63,6 +63,7 @@ func New(pool *pgxpool.Pool, bus *events.Bus, clis *providers.API, containers *b
 func (c *Core) Register(api huma.API) {
 	c.registerProjects(api)
 	c.registerChat(api)
+	c.registerDrafts(api)
 	c.registerThreads(api)
 	c.registerRequests(api)
 	c.registerKnowledge(api)
