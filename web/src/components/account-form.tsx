@@ -38,7 +38,22 @@ export function AccountForm({ connector, onSaved }: { connector: Connector; onSa
           ) : (
             <Input required={!field.optional} autoComplete="off" />
           )}
-          <FieldDescription>{field.help}</FieldDescription>
+          <FieldDescription>
+            {field.help}
+            {field.guide && (
+              <>
+                {" "}
+                <a
+                  href={field.guide}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline underline-offset-2 hover:text-ink"
+                >
+                  Open the guide
+                </a>
+              </>
+            )}
+          </FieldDescription>
         </Field>
       ))}
 

@@ -41,6 +41,7 @@ type Field struct {
 	Name     string `json:"name"`
 	Label    string `json:"label"`
 	Help     string `json:"help"`
+	Guide    string `json:"guide" doc:"Address of a page of the service that explains how to get the value. Empty when the connector names none."`
 	Lines    bool   `json:"lines" doc:"True when the value has one entry on each line"`
 	Secret   bool   `json:"secret" doc:"True when the value is never displayed again"`
 	Optional bool   `json:"optional"`

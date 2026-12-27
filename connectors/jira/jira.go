@@ -15,7 +15,10 @@ import (
 	"github.com/azrila-com/zehin-ai/connectors/bridge"
 )
 
-const server = "https://mcp.atlassian.com/v2/mcp?tools=all"
+const (
+	server = "https://mcp.atlassian.com/v2/mcp?tools=all"
+	guide  = "https://support.atlassian.com/atlassian-ai-gateway/docs/configure-authentication-via-api-token/"
+)
 
 var reads = strings.Fields(`
 	atlassianUserInfo getAccessibleAtlassianResources getContentFormatGuide searchJiraIssuesUsingJql
@@ -34,6 +37,10 @@ var writes = strings.Fields(`
 	createJiraBoard watchJiraIssue uploadAttachmentToJiraIssue editJiraEntityProperty
 	createJiraIssueRemoteIssueLink convertJiraIssueHierarchy
 `)
+
+type session struct {
+	*bridge.Session
+}
 
 type delivery struct {
 	Event string `json:"webhookEvent"`
@@ -70,7 +77,8 @@ func init() {
 			{
 				Name:   "token",
 				Label:  "API token",
-				Help:   "Create it at id.atlassian.com, Security, API tokens. An organization admin must allow API tokens for the Atlassian MCP server.",
+				Help:   "Create it at id.atlassian.com, Security, API tokens. Choose Create API token with scopes and select the Jira scopes of the Atlassian MCP server. A token without scopes gets no Jira tools. An organization admin must allow API tokens for the Atlassian MCP server.",
+				Guide:  guide,
 				Secret: true,
 			},
 		},
@@ -88,17 +96,60 @@ func init() {
 }
 
 func open(ctx context.Context, account connectors.Account) (connectors.Session, error) {
-	return bridge.HTTP(ctx, server, signed(account), func(tool *connectors.Tool) bool {
+	opened, err := bridge.HTTP(ctx, server, signed(account), func(tool *connectors.Tool) bool {
 		tool.Read = slices.Contains(reads, tool.Name)
-		return tool.Read || slices.Contains(writes, tool.Name)
+		return true
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	return session{opened}, nil
+}
+
+func (s session) Tools(ctx context.Context) ([]connectors.Tool, error) {
+	offered, err := s.Session.Tools(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	tools := slices.DeleteFunc(slices.Clone(offered), func(tool connectors.Tool) bool {
+		return !tool.Read && !slices.Contains(writes, tool.Name)
+	})
+	if len(tools) == 0 {
+		return nil, fmt.Errorf("Atlassian offers no Jira tools to this API token (other tools offered: %d). The token needs the Jira scopes of the Atlassian MCP server, and an organization admin must allow API tokens for that server", len(offered))
+	}
+
+	return tools, nil
 }
 
 func identify(ctx context.Context, account connectors.Account) (string, error) {
+	if id := profile(ctx, account); id != "" {
+		return id, nil
+	}
+
+	header := signed(account)
+	header.Set("Accept", "application/json")
+
 	var me person
 
-	err := connectors.Fetch(ctx, strings.TrimSuffix(account.Settings["site"], "/")+"/rest/api/3/myself", signed(account), &me)
+	err := connectors.Fetch(ctx, strings.TrimSuffix(account.Settings["site"], "/")+"/rest/api/3/myself", header, &me)
 	return me.ID, err
+}
+
+func profile(ctx context.Context, account connectors.Account) string {
+	opened, err := open(ctx, account)
+	if err != nil {
+		return ""
+	}
+	defer opened.Close()
+
+	answer, err := opened.Call(ctx, "atlassianUserInfo", json.RawMessage(`{}`))
+	if err != nil || answer.Failed {
+		return ""
+	}
+
+	return connectors.Pick(json.RawMessage(answer.Text), "account_id", "accountId")
 }
 
 func describe(tool string, inputs json.RawMessage) (where, content string) {
@@ -146,7 +197,7 @@ func read(header http.Header, body []byte) (connectors.Event, error) {
 func signed(account connectors.Account) http.Header {
 	login := base64.StdEncoding.EncodeToString([]byte(account.Settings["email"] + ":" + account.Settings["token"]))
 
-	return http.Header{"Authorization": {"Basic " + login}, "Accept": {"application/json"}}
+	return http.Header{"Authorization": {"Basic " + login}}
 }
 
 func short(text string) string {
