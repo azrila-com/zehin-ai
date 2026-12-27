@@ -68,6 +68,7 @@ pnpm setup-link                               # prints the link that sets the ow
 | Command                              | What it does                                                                                                                  |
 | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm check`                         | Runs Biome, the TypeScript check and `go vet`.                                                                                |
+| `pnpm test`                          | Runs the Go tests. They need the PostgreSQL of `docker compose up -d`. Each test creates its own database and drops it.       |
 | `pnpm gen`                           | Generates the database code from SQL and the API types from the server. Run it after a change to a query or an API operation. |
 | `pnpm build`                         | Builds the web app into the server and writes `bin/zehin`.                                                                    |
 | `go run -tags sample ./server`       | Starts the server with the sample connector.                                                                                  |
@@ -111,7 +112,13 @@ Each step of the coordinator or a thread is one run of `claude -p` or `codex exe
 
 ### Files
 
-One file can be 100 MB at most.
+Each project has one tree of files and folders. The database holds the tree. The bytes of a file stay in `ZEHIN_DATA/projects/<project>/files/<id>`.
+
+- **Paths.** A path uses `/`, for example `chat/2026-12/report.pdf`. A rename or a move changes the path and keeps the id, so a link to the file keeps working.
+- **Names.** A name has 1 to 200 characters, at most 255 bytes and no `/`. A name is unique in its folder. A new file with a name that the folder already has gets a number, for example `report (2).pdf`.
+- **Placement.** A file that the owner attaches to a message lands in `chat/<year-month>/`. A file that a thread delivers lands in `threads/<thread name>/`. An upload in Context lands at the top level or in the chosen folder.
+- **Record.** Each file records its author (the owner, the coordinator or a thread), the step that wrote it, the time, and whether its content reads as text.
+- **Limit.** One file can be 100 MB at most.
 
 ### Thread environments
 

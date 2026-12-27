@@ -68,6 +68,80 @@ func (q *Queries) AddNote(ctx context.Context, arg AddNoteParams) error {
 	return err
 }
 
+const child = `-- name: Child :one
+select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at, author, step_id, text from files where project_id = $1 and parent_id is not distinct from $2 and name = $3
+`
+
+type ChildParams struct {
+	ProjectID uuid.UUID
+	ParentID  *uuid.UUID
+	Name      string
+}
+
+func (q *Queries) Child(ctx context.Context, arg ChildParams) (File, error) {
+	row := q.db.QueryRow(ctx, child, arg.ProjectID, arg.ParentID, arg.Name)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.ParentID,
+		&i.Folder,
+		&i.Name,
+		&i.Size,
+		&i.MediaType,
+		&i.MessageID,
+		&i.ThreadID,
+		&i.CreatedAt,
+		&i.Author,
+		&i.StepID,
+		&i.Text,
+	)
+	return i, err
+}
+
+const children = `-- name: Children :many
+select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at, author, step_id, text from files where project_id = $1 and parent_id is not distinct from $2 order by folder desc, name
+`
+
+type ChildrenParams struct {
+	ProjectID uuid.UUID
+	ParentID  *uuid.UUID
+}
+
+func (q *Queries) Children(ctx context.Context, arg ChildrenParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, children, arg.ProjectID, arg.ParentID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Folder,
+			&i.Name,
+			&i.Size,
+			&i.MediaType,
+			&i.MessageID,
+			&i.ThreadID,
+			&i.CreatedAt,
+			&i.Author,
+			&i.StepID,
+			&i.Text,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const deleteFile = `-- name: DeleteFile :many
 with recursive tree as (
     select f.id, f.folder from files f where f.project_id = $1 and f.id = $2
@@ -175,7 +249,7 @@ func (q *Queries) EditMemory(ctx context.Context, arg EditMemoryParams) (int64, 
 }
 
 const file = `-- name: File :one
-select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at from files where project_id = $1 and id = $2
+select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at, author, step_id, text from files where project_id = $1 and id = $2
 `
 
 type FileParams struct {
@@ -197,12 +271,65 @@ func (q *Queries) File(ctx context.Context, arg FileParams) (File, error) {
 		&i.MessageID,
 		&i.ThreadID,
 		&i.CreatedAt,
+		&i.Author,
+		&i.StepID,
+		&i.Text,
 	)
 	return i, err
 }
 
+const fileTrail = `-- name: FileTrail :many
+with recursive trail as (
+    select f.id, f.parent_id, 0 as height from files f where f.project_id = $1 and f.id = $2
+    union all
+    select parent.id, parent.parent_id, trail.height + 1
+    from files parent join trail on parent.id = trail.parent_id
+    where parent.project_id = $1
+) cycle id set looped using seen
+select files.id, files.project_id, files.parent_id, files.folder, files.name, files.size, files.media_type, files.message_id, files.thread_id, files.created_at, files.author, files.step_id, files.text from files join trail on trail.id = files.id where not trail.looped order by trail.height desc
+`
+
+type FileTrailParams struct {
+	ProjectID uuid.UUID
+	ID        uuid.UUID
+}
+
+func (q *Queries) FileTrail(ctx context.Context, arg FileTrailParams) ([]File, error) {
+	rows, err := q.db.Query(ctx, fileTrail, arg.ProjectID, arg.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Folder,
+			&i.Name,
+			&i.Size,
+			&i.MediaType,
+			&i.MessageID,
+			&i.ThreadID,
+			&i.CreatedAt,
+			&i.Author,
+			&i.StepID,
+			&i.Text,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const files = `-- name: Files :many
-select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at from files where project_id = $1 order by folder desc, name
+select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at, author, step_id, text from files where project_id = $1 order by folder desc, name
 `
 
 func (q *Queries) Files(ctx context.Context, projectID uuid.UUID) ([]File, error) {
@@ -225,6 +352,9 @@ func (q *Queries) Files(ctx context.Context, projectID uuid.UUID) ([]File, error
 			&i.MessageID,
 			&i.ThreadID,
 			&i.CreatedAt,
+			&i.Author,
+			&i.StepID,
+			&i.Text,
 		); err != nil {
 			return nil, err
 		}
@@ -265,6 +395,15 @@ func (q *Queries) Instructions(ctx context.Context, projectID uuid.UUID) ([]Inst
 	return items, nil
 }
 
+const lockFiles = `-- name: LockFiles :exec
+select pg_advisory_xact_lock(hashtextextended('files ' || $1::uuid::text, 0))
+`
+
+func (q *Queries) LockFiles(ctx context.Context, project uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockFiles, project)
+	return err
+}
+
 const memories = `-- name: Memories :many
 select id, project_id, body, created_at from memories where project_id = $1 order by created_at
 `
@@ -295,7 +434,7 @@ func (q *Queries) Memories(ctx context.Context, projectID uuid.UUID) ([]Memory, 
 }
 
 const messageFiles = `-- name: MessageFiles :many
-select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at from files where message_id = any($1::uuid[]) order by created_at
+select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at, author, step_id, text from files where message_id = any($1::uuid[]) order by created_at
 `
 
 func (q *Queries) MessageFiles(ctx context.Context, messages []uuid.UUID) ([]File, error) {
@@ -318,6 +457,9 @@ func (q *Queries) MessageFiles(ctx context.Context, messages []uuid.UUID) ([]Fil
 			&i.MessageID,
 			&i.ThreadID,
 			&i.CreatedAt,
+			&i.Author,
+			&i.StepID,
+			&i.Text,
 		); err != nil {
 			return nil, err
 		}
@@ -327,6 +469,27 @@ func (q *Queries) MessageFiles(ctx context.Context, messages []uuid.UUID) ([]Fil
 		return nil, err
 	}
 	return items, nil
+}
+
+const moveFile = `-- name: MoveFile :exec
+update files set parent_id = $3, name = $4 where project_id = $1 and id = $2
+`
+
+type MoveFileParams struct {
+	ProjectID uuid.UUID
+	ID        uuid.UUID
+	ParentID  *uuid.UUID
+	Name      string
+}
+
+func (q *Queries) MoveFile(ctx context.Context, arg MoveFileParams) error {
+	_, err := q.db.Exec(ctx, moveFile,
+		arg.ProjectID,
+		arg.ID,
+		arg.ParentID,
+		arg.Name,
+	)
+	return err
 }
 
 const notes = `-- name: Notes :many
@@ -360,28 +523,11 @@ func (q *Queries) Notes(ctx context.Context, projectID uuid.UUID) ([]Note, error
 	return items, nil
 }
 
-const renameFile = `-- name: RenameFile :execrows
-update files set name = $3 where project_id = $1 and id = $2
-`
-
-type RenameFileParams struct {
-	ProjectID uuid.UUID
-	ID        uuid.UUID
-	Name      string
-}
-
-func (q *Queries) RenameFile(ctx context.Context, arg RenameFileParams) (int64, error) {
-	result, err := q.db.Exec(ctx, renameFile, arg.ProjectID, arg.ID, arg.Name)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
-const saveFile = `-- name: SaveFile :execrows
-insert into files (id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id)
-values ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+const saveFile = `-- name: SaveFile :one
+insert into files (id, project_id, parent_id, folder, name, size, media_type, text, author, step_id, message_id, thread_id)
+values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 on conflict (id) do nothing
+returning id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at, author, step_id, text
 `
 
 type SaveFileParams struct {
@@ -392,12 +538,15 @@ type SaveFileParams struct {
 	Name      string
 	Size      int64
 	MediaType string
+	Text      *bool
+	Author    string
+	StepID    *uuid.UUID
 	MessageID *uuid.UUID
 	ThreadID  *uuid.UUID
 }
 
-func (q *Queries) SaveFile(ctx context.Context, arg SaveFileParams) (int64, error) {
-	result, err := q.db.Exec(ctx, saveFile,
+func (q *Queries) SaveFile(ctx context.Context, arg SaveFileParams) (File, error) {
+	row := q.db.QueryRow(ctx, saveFile,
 		arg.ID,
 		arg.ProjectID,
 		arg.ParentID,
@@ -405,11 +554,79 @@ func (q *Queries) SaveFile(ctx context.Context, arg SaveFileParams) (int64, erro
 		arg.Name,
 		arg.Size,
 		arg.MediaType,
+		arg.Text,
+		arg.Author,
+		arg.StepID,
 		arg.MessageID,
 		arg.ThreadID,
 	)
+	var i File
+	err := row.Scan(
+		&i.ID,
+		&i.ProjectID,
+		&i.ParentID,
+		&i.Folder,
+		&i.Name,
+		&i.Size,
+		&i.MediaType,
+		&i.MessageID,
+		&i.ThreadID,
+		&i.CreatedAt,
+		&i.Author,
+		&i.StepID,
+		&i.Text,
+	)
+	return i, err
+}
+
+const setFileText = `-- name: SetFileText :exec
+update files set text = $2 where id = $1
+`
+
+type SetFileTextParams struct {
+	ID   uuid.UUID
+	Text *bool
+}
+
+func (q *Queries) SetFileText(ctx context.Context, arg SetFileTextParams) error {
+	_, err := q.db.Exec(ctx, setFileText, arg.ID, arg.Text)
+	return err
+}
+
+const unexaminedFiles = `-- name: UnexaminedFiles :many
+select id, project_id, parent_id, folder, name, size, media_type, message_id, thread_id, created_at, author, step_id, text from files where text is null and not folder
+`
+
+func (q *Queries) UnexaminedFiles(ctx context.Context) ([]File, error) {
+	rows, err := q.db.Query(ctx, unexaminedFiles)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected(), nil
+	defer rows.Close()
+	items := []File{}
+	for rows.Next() {
+		var i File
+		if err := rows.Scan(
+			&i.ID,
+			&i.ProjectID,
+			&i.ParentID,
+			&i.Folder,
+			&i.Name,
+			&i.Size,
+			&i.MediaType,
+			&i.MessageID,
+			&i.ThreadID,
+			&i.CreatedAt,
+			&i.Author,
+			&i.StepID,
+			&i.Text,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

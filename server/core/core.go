@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/base64"
 	"errors"
+	"log/slog"
 	"net/http"
 	"os/exec"
 	"sync"
@@ -96,6 +97,12 @@ func (c *Core) Internal() http.Handler {
 
 func (c *Core) Resume(ctx context.Context) error {
 	go c.schedule(ctx)
+
+	go func() {
+		if err := c.examineFiles(ctx); err != nil {
+			slog.Error("files were not examined", "error", err)
+		}
+	}()
 
 	return errors.Join(c.recover(ctx), c.settleChosen(ctx), c.wakeAll(ctx))
 }
