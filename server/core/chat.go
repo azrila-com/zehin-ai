@@ -12,6 +12,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/azrila-com/zehin-ai/server/db"
+	"github.com/azrila-com/zehin-ai/server/events"
 )
 
 type Quote struct {
@@ -55,6 +56,8 @@ type Chat struct {
 	Threads  []Thread  `json:"threads" nullable:"false"`
 	Requests []Request `json:"requests" nullable:"false" doc:"Requests of the project, with the ones of its threads"`
 	Notes    []Note    `json:"notes" nullable:"false" doc:"One line for each goal, instruction or memory entry that the coordinator saved"`
+
+	Draft events.Draft `json:"draft" doc:"Unsent text of the message box"`
 }
 
 type chatOutput struct {
@@ -156,12 +159,18 @@ func (c *Core) getChat(ctx context.Context, in *projectID) (*chatOutput, error) 
 		return nil, err
 	}
 
+	draft, err := c.draft(ctx, conversation{project: in.Project})
+	if err != nil {
+		return nil, err
+	}
+
 	chat := Chat{
 		Messages: shown,
 		Steps:    c.presentSteps(steps),
 		Threads:  threads,
 		Requests: presentRequests(requests),
 		Notes:    make([]Note, len(notes)),
+		Draft:    draft,
 	}
 
 	for i, note := range notes {

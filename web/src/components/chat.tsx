@@ -23,6 +23,7 @@ export function Chat({ project }: { project: string }) {
 
         <Composer
           project={project}
+          saved={data.draft}
           running={running}
           placeholder="Describe the work"
           onSend={() => scroll.scrollToEnd()}

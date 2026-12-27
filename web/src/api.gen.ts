@@ -315,6 +315,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save the text that the owner wrote in a message box and did not send */
+        put: operations["save-draft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects/{project}/environment": {
         parameters: {
             query?: never;
@@ -1017,6 +1034,8 @@ export interface components {
             resource: string;
         };
         Chat: {
+            /** @description Unsent text of the message box */
+            draft: components["schemas"]["Draft"];
             messages: components["schemas"]["Message"][];
             /** @description One line for each goal, instruction or memory entry that the coordinator saved */
             notes: components["schemas"]["Note"][];
@@ -1091,6 +1110,22 @@ export interface components {
             name: string;
             /** Format: date-time */
             signedInAt: string;
+        };
+        Draft: {
+            /** @description Text that the owner wrote and did not send. Empty when there is no draft. */
+            body: string;
+            /** Format: uuid */
+            project: string;
+            /**
+             * Format: int64
+             * @description Grows with each save. A client keeps the draft with the highest revision.
+             */
+            revision: number;
+            /**
+             * Format: uuid
+             * @description Thread of the message box. Null for the message box of Chat.
+             */
+            thread: string | null;
         };
         EditMessageInputBody: {
             body: string;
@@ -1442,6 +1477,22 @@ export interface components {
                 [key: string]: string;
             };
         };
+        SaveDraftInputBody: {
+            /** @description Text of the message box. An empty text removes the draft. */
+            body: string;
+            /**
+             * Format: uuid
+             * @description Thread of the message box. Without it, the draft belongs to Chat.
+             */
+            thread?: string;
+        };
+        SavedDraftOutputBody: {
+            /**
+             * Format: int64
+             * @description Revision of the saved draft
+             */
+            revision: number;
+        };
         SecretInputBody: {
             value: string;
         };
@@ -1604,6 +1655,8 @@ export interface components {
         ThreadView: {
             /** @description Repositories of a code thread */
             code: components["schemas"]["Code"][];
+            /** @description Unsent text of the message box */
+            draft: components["schemas"]["Draft"];
             messages: components["schemas"]["Message"][];
             requests: components["schemas"]["Request"][];
             /** @description True while the environment of the thread runs */
@@ -1934,6 +1987,17 @@ export interface operations {
                          * @constant
                          */
                         event: "changed";
+                        /** @description The event ID. */
+                        id?: number | string;
+                        /** @description The retry time in milliseconds. */
+                        retry?: number;
+                    } | {
+                        data: components["schemas"]["Draft"];
+                        /**
+                         * @description The event name.
+                         * @constant
+                         */
+                        event: "draft";
                         /** @description The event ID. */
                         id?: number | string;
                         /** @description The retry time in milliseconds. */
@@ -2384,6 +2448,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Knowledge"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    "save-draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveDraftInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedDraftOutputBody"];
                 };
             };
             /** @description Error */

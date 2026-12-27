@@ -85,6 +85,7 @@ export function ThreadPanel({ project, thread, wide }: { project: string; thread
         <Composer
           project={project}
           thread={thread}
+          saved={data.draft}
           running={running}
           placeholder={`Write to ${data.thread.name}`}
           onSend={() => scroll.scrollToEnd()}

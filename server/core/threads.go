@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/azrila-com/zehin-ai/server/db"
+	"github.com/azrila-com/zehin-ai/server/events"
 	"github.com/azrila-com/zehin-ai/server/providers"
 )
 
@@ -56,6 +57,8 @@ type ThreadView struct {
 	Messages []Message `json:"messages" nullable:"false"`
 	Steps    []Step    `json:"steps" nullable:"false"`
 	Requests []Request `json:"requests" nullable:"false"`
+
+	Draft events.Draft `json:"draft" doc:"Unsent text of the message box"`
 }
 
 type threadsOutput struct {
@@ -177,6 +180,11 @@ func (c *Core) getThread(ctx context.Context, in *threadID) (*threadOutput, erro
 		return nil, err
 	}
 
+	draft, err := c.draft(ctx, conversation{project: thread.ProjectID, thread: &thread.ID})
+	if err != nil {
+		return nil, err
+	}
+
 	return &threadOutput{Body: ThreadView{
 		Thread:   presentThread(thread, flags.Waiting, flags.Working),
 		Code:     c.code(ctx, thread),
@@ -184,6 +192,7 @@ func (c *Core) getThread(ctx context.Context, in *threadID) (*threadOutput, erro
 		Messages: shown,
 		Steps:    c.presentSteps(steps),
 		Requests: presentRequests(requests),
+		Draft:    draft,
 	}}, nil
 }
 
