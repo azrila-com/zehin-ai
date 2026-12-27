@@ -14,7 +14,7 @@ type Props = {
   thread?: string
   wide: boolean
   className: string
-  onCollapse: () => void
+  onCollapse: () => Promise<void>
 }
 
 export function SidePane({ project, tab, thread, wide, className, onCollapse }: Props) {

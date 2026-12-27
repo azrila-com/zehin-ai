@@ -49,9 +49,9 @@ function ProjectScreen() {
 
   useCommand(pane, toggle, "mod+i")
 
-  function collapse() {
+  async function collapse() {
     setClosed(true)
-    if (thread) navigate({ to: "/projects/$project", params: { project } })
+    if (thread) await navigate({ to: "/projects/$project", params: { project } })
   }
 
   return (

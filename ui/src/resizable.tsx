@@ -1,4 +1,4 @@
-import { createLocalStorage } from "@ui-sdk/core"
+import { bindDrag, createLocalStorage } from "@ui-sdk/core"
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -19,16 +19,15 @@ type Props = {
   maxWidth?: number
   reserve: number
   disabled?: boolean
-  onCollapse?: () => void
+  onCollapse?: () => void | Promise<void>
   "aria-label": string
   className?: string
   children: ReactNode
 }
 
-type Drag = { x: number; width: number; from: number; to?: number; collapses: boolean }
-
 const step = 16
 const largeStep = 64
+const snap = 12
 
 const sides = {
   left: {
@@ -58,17 +57,18 @@ export function Resizable({
 }: Props) {
   const id = useId()
   const pane = useRef<HTMLElement>(null)
-  const drag = useRef<Drag>(null)
+  const stop = useRef<() => void>(null)
   const [storage] = useState(() => createLocalStorage(saveAs))
   const [width, setWidth] = useState(() =>
     fit(Number.parseInt(storage.get() ?? "", 10) || defaultWidth, minWidth, maxWidth),
   )
   const [space, setSpace] = useState(0)
-  const [dragging, setDragging] = useState(false)
+  const [draft, setDraft] = useState<number | null>(null)
   const [collapsing, setCollapsing] = useState(false)
 
   const max = Math.max(minWidth, Math.min(maxWidth, Math.max(defaultWidth, space - reserve)))
-  const shown = Math.min(width, max)
+  const live = collapsing ? minWidth : (draft ?? width)
+  const shown = Math.min(live, max)
   const outward = edge === "left" ? -1 : 1
   const side = sides[edge]
 
@@ -86,14 +86,14 @@ export function Resizable({
   }, [])
 
   useLayoutEffect(() => {
-    if (!disabled) return
+    if (disabled) return
 
-    const grab = drag.current
-
-    drag.current = null
-    setDragging(false)
-    setCollapsing(false)
-    if (grab) setWidth(grab.from)
+    return () => {
+      stop.current?.()
+      stop.current = null
+      setDraft(null)
+      setCollapsing(false)
+    }
   }, [disabled])
 
   function commit(next: number) {
@@ -107,43 +107,38 @@ export function Resizable({
     if (event.button !== 0 || !pane.current) return
 
     event.preventDefault()
-    event.currentTarget.setPointerCapture(event.pointerId)
 
-    drag.current = {
-      x: event.clientX,
-      width: pane.current.getBoundingClientRect().width,
-      from: width,
-      collapses: false,
-    }
-    setDragging(true)
-  }
+    const start = pane.current.getBoundingClientRect().width
+    const origin = event.clientX
+    let next: number | undefined
+    let collapses = false
 
-  function move(event: PointerEvent<HTMLHRElement>) {
-    const grab = drag.current
-    if (!grab) return
+    stop.current?.()
+    stop.current = bindDrag(event.currentTarget, event.nativeEvent, {
+      cancelOnEscape: true,
+      onMove: ({ x }) => {
+        const wanted = start + (x - origin) * outward
 
-    const wanted = grab.width + (event.clientX - grab.x) * outward
+        collapses = Boolean(onCollapse) && wanted < minWidth / 2
+        next = fit(Math.abs(wanted - defaultWidth) <= snap ? defaultWidth : wanted, minWidth, max)
 
-    grab.collapses = Boolean(onCollapse) && wanted < minWidth / 2
-    grab.to = fit(wanted, minWidth, max)
+        setCollapsing(collapses)
+        setDraft(next)
+      },
+      onEnd: async (end, canceled) => {
+        stop.current = null
+        setDraft(null)
 
-    setCollapsing(grab.collapses)
-    setWidth(grab.to)
-  }
+        try {
+          if (collapses && !canceled) await onCollapse?.()
+          else if (next !== undefined && !collapses && (!canceled || end.type === "pointercancel")) commit(next)
+        } finally {
+          setCollapsing(false)
+        }
+      },
+    })
 
-  function release() {
-    const grab = drag.current
-    if (!grab) return
-
-    drag.current = null
-    setDragging(false)
-
-    if (grab.collapses) {
-      setWidth(grab.from)
-      onCollapse?.()
-    } else if (grab.to) {
-      storage.set(String(grab.to))
-    }
+    setDraft(Math.round(start))
   }
 
   function pressKey(event: KeyboardEvent<HTMLHRElement>) {
@@ -167,17 +162,13 @@ export function Resizable({
       aria-valuemin={minWidth}
       aria-valuemax={max}
       tabIndex={0}
-      data-resizing={dragging ? "" : undefined}
+      data-resizing={draft === null ? undefined : ""}
       className={cn(
         "pointer-events-auto absolute inset-y-0 z-10 h-auto w-2 cursor-col-resize touch-none border-0 outline-none max-md:hidden pointer-coarse:w-6",
         "after:absolute after:inset-y-0 after:w-[3px] after:transition-colors hover:after:bg-edge hover:after:delay-150 focus-visible:after:bg-ink data-resizing:after:bg-edge motion-reduce:after:transition-none",
         side.handle,
       )}
       onPointerDown={press}
-      onPointerMove={move}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
       onKeyDown={pressKey}
       onDoubleClick={() => commit(defaultWidth)}
     />
@@ -189,7 +180,7 @@ export function Resizable({
       id={id}
       style={
         {
-          "--pane-width": `${width}px`,
+          "--pane-width": `${live}px`,
           "--pane-max": `max(${defaultWidth}px, calc(100% - ${reserve}px))`,
         } as CSSProperties
       }
