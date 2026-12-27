@@ -478,6 +478,81 @@ func TestDeliverArchivePlacesTheFileInTheFolderOfTheThread(t *testing.T) {
 	}
 }
 
+func TestEveryWriterUpdatesTheFilesFolder(t *testing.T) {
+	c, project := newCore(t)
+	thread, step := newThread(t, c, project, "Export error")
+	ctx := context.Background()
+
+	tree := c.treeFolder(project.ID)
+	month := chatFolder(time.Now().UTC())[1]
+
+	mux := http.NewServeMux()
+	c.Mount(mux)
+
+	plan := uuid.New()
+
+	uploads := []struct {
+		id      uuid.UUID
+		query   url.Values
+		content string
+	}{
+		{plan, url.Values{"name": {"plan.md"}}, "plan"},
+		{uuid.New(), url.Values{"name": {"plan.md"}}, "second"},
+		{uuid.New(), url.Values{"name": {"photo.png"}, "message": {uuid.New().String()}}, "png"},
+	}
+
+	for _, upload := range uploads {
+		if answer := put(mux, project.ID, upload.id, upload.query, upload.content); answer.Code != http.StatusNoContent {
+			t.Fatalf("the upload of %s answered %d: %s", upload.query.Get("name"), answer.Code, answer.Body)
+		}
+	}
+
+	r := &run{subject: subject{conv: conversation{project: project.ID, thread: &thread.ID}, project: project, thread: &thread}, step: step}
+	if _, err := c.deliverArchive(ctx, r, "report.md", archive(t, tar.Header{Name: "report.md", Typeflag: tar.TypeReg}, "report")); err != nil {
+		t.Fatal(err)
+	}
+
+	folder := &folderInput{Project: project.ID}
+	folder.Body.Name = "docs"
+
+	docs, err := c.createFolder(ctx, folder)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	want := "chat/ chat/" + month + "/ chat/" + month + "/photo.png=png docs/ plan (2).md=second plan.md=plan threads/ threads/Export error/ threads/Export error/report.md=report"
+	if have := held(t, tree); have != want {
+		t.Errorf("after the uploads, the delivery and the new folder the folder holds %q, want %q", have, want)
+	}
+
+	rename := &renameFileInput{Project: project.ID, File: plan}
+	rename.Body.Name = "plan 2027.md"
+
+	if _, err := c.renameFile(ctx, rename); err != nil {
+		t.Fatal(err)
+	}
+
+	move := &moveFileInput{Project: project.ID, File: plan}
+	move.Body.Parent = &docs.Body.ID
+
+	if _, err := c.moveFile(ctx, move); err != nil {
+		t.Fatal(err)
+	}
+
+	threads, err := c.fileAt(ctx, project.ID, "threads")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.deleteFile(ctx, &fileID{Project: project.ID, File: threads.ID}); err != nil {
+		t.Fatal(err)
+	}
+
+	want = "chat/ chat/" + month + "/ chat/" + month + "/photo.png=png docs/ docs/plan 2027.md=plan plan (2).md=second"
+	if have := held(t, tree); have != want {
+		t.Errorf("after the rename, the move and the delete the folder holds %q, want %q", have, want)
+	}
+}
+
 func TestRenderGivesThePathOfAnAttachedFile(t *testing.T) {
 	c, project := newCore(t)
 	ctx := context.Background()
